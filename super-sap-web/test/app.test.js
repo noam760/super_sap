@@ -106,8 +106,9 @@ test('health, security headers, static frontend and API 404', async (t) => {
   assert.deepEqual(await missing.json(), { error: 'לא נמצא' });
 });
 
-test('createApp requires a login function', () => {
+test('createApp requires a login function and validates the login mode', () => {
   assert.throws(() => createApp({}), /login function/);
+  assert.throws(() => createApp({ login: () => {}, loginMode: 'magic' }), /loginMode/);
 });
 
 /* --------------------------------- auth --------------------------------- */
@@ -191,6 +192,246 @@ test('login failures and cancelled logins are reported through the status endpoi
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(ctx.app.locals.auth.count(), 0);
   assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${id2}`)).json(), { state: 'cancelled' });
+});
+
+test('agent mode (Render): start returns a pairing code, the local connector verifies and completes the login', async (t) => {
+  const ctx = await boot(t, { appOptions: { loginMode: 'agent', loginUrl: 'https://portalex.technion.ac.il/' } });
+  const start = await fetch(`${ctx.base}/api/auth/login/start`, { method: 'POST' });
+  assert.equal(start.status, 200);
+  const started = await start.json();
+  assert.equal(started.mode, 'agent');
+  assert.match(started.loginId, /^[0-9a-f]{64}$/);
+  assert.match(started.code, /^[0-9a-f]{24}$/);
+  assert.equal(started.expiresIn, 15 * 60 * 1000);
+  // the server never launches a browser in agent mode
+  assert.equal(ctx.pending.length, 0);
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${started.loginId}`)).json(), { state: 'pending' });
+
+  const post = (path, body) => fetch(`${ctx.base}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+
+  const bad = await post('/api/auth/agent/verify', { code: '0'.repeat(24) });
+  assert.equal(bad.status, 404);
+  assert.equal((await bad.json()).ok, false);
+
+  const verified = await post('/api/auth/agent/verify', { code: started.code });
+  assert.equal(verified.status, 200);
+  assert.deepEqual(await verified.json(), {
+    ok: true, sapOrigin: 'https://portalex.technion.ac.il', loginUrl: 'https://portalex.technion.ac.il/',
+  });
+
+  // empty cookies are rejected and do not create a session
+  const empty = await post('/api/auth/agent/complete', { code: started.code, cookies: '   ' });
+  assert.equal(empty.status, 400);
+  assert.match((await empty.json()).error, /עוגיות/);
+  const afterEmpty = await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${started.loginId}`)).json();
+  assert.equal(afterEmpty.state, 'error');
+  assert.equal(ctx.app.locals.auth.count(), 0);
+
+  // a fresh pairing succeeds
+  const second = await (await post('/api/auth/login/start', {})).json();
+  const done = await post('/api/auth/agent/complete', { code: second.code, cookies: COOKIES, user: USER });
+  assert.equal(done.status, 200);
+  assert.deepEqual(await done.json(), { ok: true });
+  const res = await fetch(`${ctx.base}/api/auth/login/status?loginId=${second.loginId}`);
+  const ready = await res.json();
+  assert.equal(ready.state, 'ready');
+  assert.deepEqual(ready.user, USER);
+  // SAP cookies stay on the server: only the opaque token reaches the browser
+  assert.ok(!JSON.stringify(ready).includes('secret-cookie'));
+  assert.ok(!JSON.stringify(ready).includes('token-123'));
+  const cookie = cookieFrom(res);
+  assert.ok(cookie);
+  assert.equal(cookie.value, ready.token);
+  assert.match(cookie.raw, /HttpOnly/i);
+  assert.match(cookie.raw, /SameSite=Lax/i);
+  const me = await fetch(`${ctx.base}/api/auth/me`, { headers: authHeaders(ready.token) });
+  assert.equal(me.status, 200);
+  assert.deepEqual((await me.json()).user, USER);
+  assert.equal(ctx.created.length, 0, 'no SAP client is created until the app asks for data');
+
+  // the pairing code is single-use
+  const replay = await post('/api/auth/agent/complete', { code: second.code, cookies: 'OTHER=1', user: { name: 'x' } });
+  assert.equal(replay.status, 404);
+  assert.equal(ctx.app.locals.auth.count(), 1);
+});
+
+test('agent mode: connector failures and cancellation reach the waiting page promptly', async (t) => {
+  const ctx = await boot(t, { appOptions: { loginMode: 'agent' } });
+  const post = (path, body) => fetch(`${ctx.base}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const id = await (await post('/api/auth/login/start', {})).json();
+  assert.equal(id.mode, 'agent');
+  const failed = await post('/api/auth/agent/fail', { code: id.code, error: 'חלון ההתחברות נסגר לפני שההתחברות הושלמה' });
+  assert.equal(failed.status, 200);
+  assert.deepEqual(await failed.json(), { ok: true });
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${id.loginId}`)).json(), {
+    state: 'error', error: 'חלון ההתחברות נסגר לפני שההתחברות הושלמה',
+  });
+  // failing an already-finished code is harmless
+  assert.deepEqual(await (await post('/api/auth/agent/fail', { code: id.code, error: 'late' })).json(), { ok: false });
+
+  const c = await (await post('/api/auth/login/start', {})).json();
+  const cancel = await post('/api/auth/login/cancel', { loginId: c.loginId });
+  assert.deepEqual(await cancel.json(), { ok: true });
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${c.loginId}`)).json(), { state: 'cancelled' });
+  const late = await post('/api/auth/agent/complete', { code: c.code, cookies: COOKIES, user: USER });
+  assert.equal(late.status, 404);
+});
+
+/* --------------------------- password login API --------------------------- */
+
+test('password login API: transient email/password, MFA number relayed, cookie set when ready', async (t) => {
+  const email = 'student@campus.technion.ac.il';
+  const password = 'VerySecret!123';
+  let received = null;
+  const login = (opts) => new Promise((resolve, reject) => { received = { ...opts, resolve, reject }; });
+  const ctx = await boot(t, { login, appOptions: { passwordTimeoutMs: 4321 } });
+
+  const cfgRes = await fetch(`${ctx.base}/api/auth/config`);
+  assert.equal(cfgRes.status, 200);
+  assert.match(cfgRes.headers.get('cache-control') || '', /no-store/i);
+  const cfg = await cfgRes.json();
+  assert.equal(cfg.loginMode, 'browser');
+  assert.equal(cfg.passwordTimeoutMs, 4321);
+
+  const post = (body) => fetch(`${ctx.base}/api/auth/login/start`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  // partial credentials are rejected without starting a browser job
+  const partial = await post({ email });
+  assert.equal(partial.status, 400);
+  assert.match((await partial.json()).error, /מייל וסיסמה/);
+  assert.equal(received, null);
+
+  const startedRes = await post({ email, password });
+  assert.equal(startedRes.status, 200);
+  const started = await startedRes.json();
+  assert.equal(started.mode, 'password');
+  assert.match(started.loginId, /^[0-9a-f]{64}$/);
+  await waitFor(() => received);
+  assert.equal(received.email, email);
+  assert.equal(received.password, password);
+  assert.equal(received.timeoutMs, 4321);
+  assert.ok(received.signal instanceof AbortSignal);
+  assert.equal(typeof received.onMfa, 'function');
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${started.loginId}`)).json(), { state: 'pending' });
+
+  received.onMfa('42');
+  const mfaRes = await fetch(`${ctx.base}/api/auth/login/status?loginId=${started.loginId}`);
+  const mfa = await mfaRes.json();
+  assert.deepEqual(mfa, { state: 'mfa', mfaNumber: '42' });
+  assert.ok(!JSON.stringify(mfa).includes(password));
+  assert.ok(!JSON.stringify(mfa).includes(email));
+
+  received.resolve({ cookies: COOKIES, user: USER });
+  let readyRes;
+  let ready;
+  await waitFor(async () => {
+    readyRes = await fetch(`${ctx.base}/api/auth/login/status?loginId=${started.loginId}`);
+    ready = await readyRes.json();
+    return ready.state === 'ready';
+  });
+  assert.equal(ready.state, 'ready');
+  assert.deepEqual(ready.user, USER);
+  assert.match(ready.token, /^[0-9a-f]{64}$/);
+  assert.equal(ready.mfaNumber, undefined);
+  const body = JSON.stringify(ready);
+  assert.ok(!body.includes(password));
+  assert.ok(!body.includes('secret-cookie'));
+  assert.ok(!body.includes('MYSAPSSO2'));
+  assert.ok(!body.includes(email));
+  const cookie = cookieFrom(readyRes);
+  assert.ok(cookie && cookie.value === ready.token);
+  assert.match(cookie.raw, /HttpOnly/i);
+  assert.match(cookie.raw, /SameSite=Lax/i);
+  const me = await fetch(`${ctx.base}/api/auth/me`, { headers: authHeaders(ready.token) });
+  assert.equal(me.status, 200);
+  assert.deepEqual((await me.json()).user, USER);
+});
+
+test('password login API: only one Playwright login at a time, busy is 429, lock releases afterwards', async (t) => {
+  const gates = [];
+  const login = (opts) => new Promise((resolve, reject) => { gates.push({ opts, resolve, reject }); });
+  const ctx = await boot(t, { login });
+  const post = (body) => fetch(`${ctx.base}/api/auth/login/start`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const first = await post({ email: 'a@technion.ac.il', password: 'pw1' });
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+  await waitFor(() => gates.length === 1);
+
+  const busy1 = await post({ email: 'b@technion.ac.il', password: 'pw2' });
+  assert.equal(busy1.status, 429);
+  const busy1Body = await busy1.json();
+  assert.equal(busy1Body.busy, true);
+  assert.match(busy1Body.error, /התחברות אחרת/);
+  // even an interactive login cannot start a second browser
+  const busy2 = await post({});
+  assert.equal(busy2.status, 429);
+  assert.match((await busy2.json()).error, /התחברות אחרת/);
+  assert.equal(gates.length, 1);
+
+  gates[0].resolve({ cookies: COOKIES, user: USER });
+  await waitFor(async () => (await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${firstBody.loginId}`)).json()).state === 'ready');
+  await waitFor(() => ctx.app.locals.auth.isBusy() === false);
+
+  const next = await post({ email: 'c@technion.ac.il', password: 'pw3' });
+  assert.equal(next.status, 200);
+  const nextBody = await next.json();
+  assert.equal(nextBody.mode, 'password');
+  await waitFor(() => gates.length === 2);
+  gates[1].resolve({ cookies: COOKIES, user: USER });
+  await waitFor(async () => (await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${nextBody.loginId}`)).json()).state === 'ready');
+});
+
+test('password login API: wrong password / timeout errors surface without credentials, cancel works during MFA', async (t) => {
+  let received = null;
+  let mode = 'reject';
+  const login = (opts) => new Promise((resolve, reject) => {
+    received = { ...opts, resolve, reject };
+    if (mode === 'reject') {
+      reject(Object.assign(new Error('שם המשתמש או הסיסמה שגויים. בדקו ונסו שוב.'), { code: 'INVALID_CREDENTIALS' }));
+    }
+  });
+  const ctx = await boot(t, { login });
+  const post = (path, body) => fetch(`${ctx.base}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const failedStart = await (await post('/api/auth/login/start', { email: 'a@technion.ac.il', password: 'wrong-password' })).json();
+  let failed;
+  await waitFor(async () => {
+    failed = await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${failedStart.loginId}`)).json();
+    return failed.state === 'error';
+  });
+  assert.match(failed.error, /סיסמה שגויים/);
+  assert.ok(!JSON.stringify(failed).includes('wrong-password'));
+  assert.equal(ctx.app.locals.auth.count(), 0);
+  await waitFor(() => ctx.app.locals.auth.isBusy() === false);
+
+  // next attempt reaches the MFA stage, then the user cancels from the page
+  received = null;
+  mode = 'hang';
+  const mfaStart = await (await post('/api/auth/login/start', { email: 'a@technion.ac.il', password: 'pw2' })).json();
+  await waitFor(() => received && typeof received.onMfa === 'function');
+  received.onMfa('42');
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${mfaStart.loginId}`)).json(), { state: 'mfa', mfaNumber: '42' });
+  const cancelled = await post('/api/auth/login/cancel', { loginId: mfaStart.loginId });
+  assert.deepEqual(await cancelled.json(), { ok: true });
+  assert.equal(received.signal.aborted, true);
+  assert.deepEqual(await (await fetch(`${ctx.base}/api/auth/login/status?loginId=${mfaStart.loginId}`)).json(), { state: 'cancelled' });
+  received.resolve({ cookies: COOKIES, user: USER });
+  await waitFor(() => ctx.app.locals.auth.isBusy() === false);
+  assert.equal(ctx.app.locals.auth.count(), 0);
+});
+
+test('auth config reports agent mode when LOGIN_MODE=agent', async (t) => {
+  const ctx = await boot(t, { appOptions: { loginMode: 'agent' } });
+  const cfg = await (await fetch(`${ctx.base}/api/auth/config`)).json();
+  assert.equal(cfg.loginMode, 'agent');
 });
 
 test('logout deletes the server session and clears the cookie', async (t) => {

@@ -266,9 +266,18 @@ function makeFakeClient() {
 async function main() {
   const app = createApp({
     secret: 'ui-check-secret',
-    login: () => new Promise((resolve) => setTimeout(() => resolve({
-      cookies: 'SAP_SESSION=fake-session-cookie', user: { name: 'דנה כהן', username: 'DANA' },
-    }), 350)),
+    login: (opts = {}) => new Promise((resolve) => {
+      if (typeof opts.onMfa === 'function') {
+        setTimeout(() => opts.onMfa('42'), 300);
+        setTimeout(() => resolve({
+          cookies: 'SAP_SESSION=fake-session-cookie', user: { name: 'דנה כהן', username: 'DANA' },
+        }), 1100);
+      } else {
+        setTimeout(() => resolve({
+          cookies: 'SAP_SESSION=fake-session-cookie', user: { name: 'דנה כהן', username: 'DANA' },
+        }), 350);
+      }
+    }),
     sapClientFactory: () => makeFakeClient(),
   });
   const server = http.createServer(app);
@@ -290,7 +299,7 @@ async function main() {
   });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('requestfailed', (req) => {
-    if (!/favicon/.test(req.url())) errors.push(`requestfailed: ${req.method()} ${req.url()} ${req.failure()?.errorText}`);
+    if (!/favicon/.test(req.url())) errors.push(`requestfailed: ${req.method()} ${req.url()} ${req.failure()?.errorText} @ ${page.url()}`);
   });
   page.on('response', (res) => {
     if (res.status() >= 400 && !/favicon/.test(res.url()) && !expected(res.url(), res.status())) {
@@ -327,6 +336,7 @@ async function main() {
   try {
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#login-view:not([hidden])');
+    await page.waitForSelector('#login-form:not([hidden])');
     await wait(300);
     await snap('login-light');
 
@@ -338,10 +348,24 @@ async function main() {
     await page.click('#login-theme'); // dark → auto
     await wait(100);
 
-    // start login: pending state, then the shell
+    // start login with email/password: pending state, MFA number, then the shell
+    await page.fill('#login-email', 'student@campus.technion.ac.il');
+    await page.fill('#login-password', 'demo-password');
+    // the password field is cleared right after submitting
     await page.click('#login-btn');
+    const clearedPass = await page.inputValue('#login-password').catch(() => '');
     await page.waitForSelector('#login-steps:not([hidden])');
     await snap('login-pending');
+    await page.waitForSelector('#login-mfa:not([hidden])', { timeout: 10000 });
+    const shownMfa = (await page.textContent('#login-mfa-number') || '').trim();
+    if (shownMfa !== '42') throw new Error('unexpected MFA number: ' + shownMfa);
+    await wait(150);
+    await snap('login-mfa');
+    if (clearedPass !== '') {
+      // the form is hidden while pending, but make sure the value was cleared
+      const still = await page.evaluate(() => document.getElementById('login-password')?.value || '');
+      if (still !== '') throw new Error('password field was not cleared on submit');
+    }
     await page.waitForSelector('#wrap:not([hidden])', { state: 'attached', timeout: 10000 });
     await page.waitForSelector('#panel', { state: 'visible', timeout: 10000 });
     await page.waitForSelector('#meters .meter', { state: 'attached', timeout: 10000 });
@@ -473,6 +497,51 @@ async function main() {
     await page.waitForSelector('#login-view:not([hidden])', { timeout: 5000 });
     await wait(200);
     await snap('logged-out');
+
+    // ------------------------- hosted (Render) agent login -------------------------
+    // Same frontend served by an app in agent mode: the login card must show the
+    // pairing code and local connector command, then enter the app once the
+    // connector posts the captured SAP cookies.
+    const agentApp = createApp({
+      secret: 'ui-check-agent-secret',
+      loginMode: 'agent',
+      login: () => { throw new Error('server-side browser login must not run in agent mode'); },
+      sapClientFactory: () => makeFakeClient(),
+    });
+    const agentServer = http.createServer(agentApp);
+    agentServer.listen(0, '127.0.0.1');
+    await once(agentServer, 'listening');
+    try {
+      const agentBase = `http://127.0.0.1:${agentServer.address().port}`;
+      await page.goto(agentBase, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#login-view:not([hidden])');
+      await page.waitForSelector('#login-agent-start:not([hidden])', { timeout: 10000 });
+      if (await page.isVisible('#login-form')) throw new Error('password form should be hidden in agent mode');
+      await page.click('#login-agent-btn');
+      await page.waitForSelector('#login-agent:not([hidden])', { timeout: 10000 });
+      const cmd = (await page.textContent('#agent-cmd') || '').trim();
+      const expectedPrefix = `npm run connect -- ${agentBase} `;
+      if (!cmd.startsWith(expectedPrefix) || !/^[0-9a-f]{24}$/.test(cmd.slice(expectedPrefix.length))) {
+        throw new Error('unexpected agent command: ' + cmd);
+      }
+      if (await page.isVisible('#login-steps')) throw new Error('browser steps should be hidden in agent mode');
+      if (!(await page.isVisible('#login-cancel'))) throw new Error('cancel button should be visible in agent mode');
+      await wait(200);
+      await snap('login-agent');
+      const code = cmd.slice(expectedPrefix.length);
+      const done = await fetch(`${agentBase}/api/auth/agent/complete`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, cookies: 'SAP_SESSION=fake-agent-session', user: { name: 'דנה כהן', username: 'DANA' } }),
+      });
+      if (!done.ok) throw new Error('agent complete failed: HTTP ' + done.status);
+      await page.waitForSelector('#wrap:not([hidden])', { state: 'attached', timeout: 10000 });
+      await page.waitForSelector('#panel', { state: 'visible', timeout: 10000 });
+      await page.waitForSelector('#meters .meter', { state: 'attached', timeout: 10000 });
+      await settle();
+      await snap('login-agent-connected');
+    } finally {
+      await new Promise((resolve) => agentServer.close(resolve));
+    }
 
     console.log('\nconsole/network errors:', errors.length);
     for (const e of errors) console.log('  -', e);

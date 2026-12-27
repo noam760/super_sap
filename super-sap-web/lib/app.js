@@ -10,18 +10,24 @@ const RAW_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'M
 
 function createApp({
   sapOrigin = 'https://portalex.technion.ac.il',
+  loginUrl = `${sapOrigin}/`,
+  loginMode = 'browser', // 'browser': launch Chrome on this machine; 'agent': pair with a local connector
   secret = 'change-me-in-production',
   login,
   ttlMs = DEFAULT_TTL_MS,
+  passwordTimeoutMs = 100_000,
   now = () => Date.now(),
   fetchImpl = fetch,
   publicDir = path.join(__dirname, '..', 'public'),
   sapClientFactory = createSapClient,
 } = {}) {
   if (typeof login !== 'function') throw new Error('createApp requires a login function');
+  if (loginMode !== 'browser' && loginMode !== 'agent') throw new Error('loginMode must be "browser" or "agent"');
 
   const app = express();
-  const auth = createAuthManager({ secret, login, ttlMs, now });
+  app.set('trust proxy', 1);
+  const auth = createAuthManager({ secret, login, ttlMs, passwordTimeoutMs, now });
+  const BUSY = 'התחברות אחרת כבר מתבצעת כרגע. המתינו שתסתיים ונסו שוב.';
 
   app.disable('x-powered-by');
   app.use(cookieParser());
@@ -71,9 +77,34 @@ function createApp({
   /* ------------------------------ auth ------------------------------ */
   app.get('/api/health', (req, res) => res.json({ ok: true }));
 
+  app.use('/api/auth', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
+  app.get('/api/auth/config', (req, res) => {
+    res.json({ loginMode, passwordTimeoutMs });
+  });
+
   app.post('/api/auth/login/start', (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (loginMode === 'agent') {
+      const { loginId, code, expiresIn } = auth.startAgentLogin();
+      return res.json({ loginId, mode: 'agent', code, expiresIn });
+    }
+    const hasCredentials = body.email !== undefined || body.password !== undefined;
+    if (hasCredentials) {
+      // Transient credentials: passed straight into the login job and never logged.
+      const out = auth.startPasswordLogin({ email: body.email, password: body.password });
+      if (!out.ok) {
+        const status = out.status || 429;
+        return res.status(status).json(out.busy ? { error: out.error, busy: true } : { error: out.error });
+      }
+      return res.json({ loginId: out.loginId, mode: 'password' });
+    }
     const loginId = auth.startLogin();
-    res.json({ loginId });
+    if (!loginId) return res.status(429).json({ error: BUSY, busy: true });
+    res.json({ loginId, mode: 'browser' });
   });
 
   app.get('/api/auth/login/status', (req, res) => {
@@ -81,7 +112,9 @@ function createApp({
     if (!loginId) return res.status(400).json({ error: 'חסר מזהה התחברות' });
     const status = auth.getLoginStatus(loginId);
     if (status.state === 'ready') {
-      res.cookie('sap_token', status.token, { httpOnly: true, sameSite: 'lax', maxAge: ttlMs, path: '/' });
+      res.cookie('sap_token', status.token, {
+        httpOnly: true, sameSite: 'lax', secure: !!req.secure, maxAge: ttlMs, path: '/',
+      });
     }
     res.json(status);
   });
@@ -89,6 +122,36 @@ function createApp({
   app.post('/api/auth/login/cancel', (req, res) => {
     const loginId = String(req.body?.loginId || '');
     res.json({ ok: auth.cancelLogin(loginId) });
+  });
+
+  /* ------------------- local connector (agent) login ------------------ */
+  // Used when the site runs on a server without a desktop (Render, a VPS...).
+  // The student runs `npm run connect -- <site> <code>` on their own computer:
+  // the local browser signs in with the Technion/Microsoft page there, and only
+  // the captured SAP session cookies are posted back here, encrypted at rest.
+  const cleanUser = (u) => (u && typeof u === 'object'
+    ? { name: String(u.name || '').slice(0, 200), username: String(u.username || '').slice(0, 100) }
+    : {});
+
+  app.post('/api/auth/agent/verify', (req, res) => {
+    const code = String(req.body?.code || '').trim();
+    if (!auth.verifyAgentCode(code)) {
+      return res.status(404).json({ ok: false, error: 'קוד ההתחברות שגוי או שפג תוקפו' });
+    }
+    res.json({ ok: true, sapOrigin, loginUrl });
+  });
+
+  app.post('/api/auth/agent/complete', (req, res) => {
+    const { code, cookies, user } = req.body || {};
+    const jar = typeof cookies === 'string' ? cookies.trim() : '';
+    const out = auth.completeAgentLogin(String(code || '').trim(), { cookies: jar, user: cleanUser(user) });
+    if (!out.ok) return res.status(out.status || 400).json({ ok: false, error: out.error });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/auth/agent/fail', (req, res) => {
+    const ok = auth.failAgentLogin(String(req.body?.code || '').trim(), req.body?.error);
+    res.json({ ok });
   });
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
@@ -201,7 +264,8 @@ function createApp({
 
   app.use((err, req, res, next) => {
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON לא תקין' });
-    console.error('Server error:', err);
+    // Log only the error message/type — never the request body (it may hold a password).
+    console.error('Server error:', (err && (err.code || err.type || err.message)) || 'unknown');
     res.status(500).json({ error: 'שגיאת שרת' });
   });
 

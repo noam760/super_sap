@@ -412,13 +412,25 @@ html:has(body[data-theme=dark]) { background:#0d1d40; }
 .login-view { position:relative; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px 16px; overflow:hidden;
   font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,Arial,sans-serif; color:var(--label); }
 .login-view .wall { z-index:0; }
-.login-card { position:relative; z-index:1; width:min(580px,100%); padding:38px 36px 30px; border-radius:34px; background:var(--glass); }
+.login-card { position:relative; z-index:1; width:min(620px,100%); padding:38px 36px 30px; border-radius:34px; background:var(--glass); }
 .login-card .mark { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:12px; }
 .login-card .brand-lg { font-size:40px; line-height:1; font-weight:800; letter-spacing:-.03em; direction:ltr; }
 .login-card h1 { margin:6px 0 10px; font-size:25px; line-height:1.25; letter-spacing:-.01em; }
 .login-card p { margin:0 0 14px; color:var(--label-2); }
 .login-card .signin { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:22px; }
 .login-card .signin .pill { height:54px; padding:0 28px; border-radius:27px; font-size:18px; font-weight:600; }
+.login-card .login-form { display:grid; gap:14px; margin-top:20px; }
+.login-card .lfield { display:grid; gap:6px; font-size:14.5px; font-weight:600; color:var(--label); }
+.login-card .lfield input { width:100%; height:52px; padding:0 18px; border:1px solid var(--line); border-radius:16px; background:var(--cell); color:var(--label); font-size:17px; font-weight:500; text-align:left; }
+.login-card .lfield input::placeholder { color:var(--label-2); opacity:.65; }
+.login-card .lfield input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.login-card .login-form .signin { margin-top:4px; }
+.login-card .login-busy-actions { margin-top:10px; }
+.login-card .login-busy-actions:not(:has(button:not([hidden]))) { display:none; }
+.login-card .mfa-box { display:grid; justify-items:center; gap:10px; margin:18px 0 4px; padding:20px 18px; border:1px solid var(--line); border-radius:24px; background:var(--cell); text-align:center; }
+.login-card .mfa-label { font-size:14.5px; font-weight:600; color:var(--label-2); }
+.login-card .mfa-number { font-size:76px; line-height:1; font-weight:800; letter-spacing:.08em; font-variant-numeric:tabular-nums; color:var(--accent-text); }
+.login-card .mfa-hint { margin:0; font-size:15px; color:var(--label-2); }
 .login-card .status { min-height:26px; margin:14px 0 0; font-size:15px; color:var(--label-2); }
 .login-card .status.error { color:var(--warn); font-weight:600; }
 .login-card .privacy { display:grid; gap:8px; margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:14px; color:var(--label-2); }
@@ -426,6 +438,12 @@ html:has(body[data-theme=dark]) { background:#0d1d40; }
 .login-card .privacy svg { width:18px; height:18px; margin-top:2px; color:var(--accent-text); }
 .login-card .steps { margin:8px 0 0; padding:0 18px 0 0; color:var(--label-2); font-size:15px; }
 .login-card .steps li { margin-bottom:6px; }
+.login-card .agent-login { margin-top:14px; padding:14px 16px; border:1px solid var(--line); border-radius:18px; background:var(--fill); }
+.login-card .agent-login p { margin:0 0 10px; color:var(--label); font-size:15px; }
+.login-card .agent-login .agent-note { margin:10px 0 0; color:var(--label-2); font-size:13.5px; }
+.login-card .agent-cmd-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.login-card .agent-cmd-row code { flex:1 1 260px; min-width:0; display:block; direction:ltr; text-align:left; unicode-bidi:plaintext; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--cell); color:var(--label); font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; word-break:break-all; user-select:all; }
+.login-card .agent-cmd-row .pill { height:40px; padding:0 16px; border-radius:20px; font-size:14.5px; }
 .spinner { display:inline-block; width:16px; height:16px; margin-inline-end:8px; vertical-align:-2px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; }
 
 /* small screens: keep the sidebar and header (no separate phone layout in the web version) */

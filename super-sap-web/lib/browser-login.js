@@ -1,8 +1,16 @@
 // Real Technion authentication: the portal redirects to Microsoft Entra ID (SAML).
-// We open the real portal in a Chrome/Edge window on the user's machine, let them
-// sign in with the Technion account (including MFA), let the portal's own Fiori
-// launchpad create the SAP back-end session, then capture only the session cookies.
-// The password never passes through our server.
+// We open the real portal in a browser, let it sign in through Microsoft (including
+// MFA), let the portal's own Fiori launchpad create the SAP back-end session, then
+// capture only the session cookies.
+//
+// Two ways to sign in:
+//  - interactive: opens a browser window on this machine and the student types
+//    the credentials directly into Microsoft's page (nothing reaches our code).
+//  - credential: fills Microsoft's email/password form in a (usually headless)
+//    browser, relays the MFA Number Matching code through onMfa, waits for the
+//    phone approval, then captures the session cookies. The password lives only
+//    in local variables for the few milliseconds it takes to fill the form and is
+//    cleared right after; it is never logged, stored or put on the login entry.
 const { chromium } = require('playwright-core');
 
 const DEFAULT_POLL_MS = 1500;
@@ -10,7 +18,37 @@ const WAKE_EVERY_MS = 8000;     // re-try booting the launchpad at most this oft
 const WAKE_SETTLE_MS = 3000;    // time the launchpad iframe gets to create the SAP session
 const PROBE_TIMEOUT_MS = 8000;
 
+// Container-safe Chromium flags (Render, Docker, small memory limits).
+// --single-process is skipped on Windows: Chrome's Windows build disconnects with it.
+const DEFAULT_LAUNCH_ARGS = Object.freeze([
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--disable-gpu',
+  '--single-process',
+]);
+
+// A normal desktop Chrome UA: Playwright's default headless UA says "HeadlessChrome",
+// which some login pages (and Microsoft's risk engine) reject.
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const SELECTORS = Object.freeze({
+  email: '#i0116',
+  password: '#i0118',
+  next: '#idSIButton9',
+});
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function launchArgsFor(platform = process.platform) {
+  return platform === 'win32'
+    ? DEFAULT_LAUNCH_ARGS.filter((arg) => arg !== '--single-process')
+    : [...DEFAULT_LAUNCH_ARGS];
+}
+
+function loginError(code, message) {
+  return Object.assign(new Error(message), { code });
+}
 
 function withTimeout(promise, ms, fallback) {
   let timer;
@@ -22,8 +60,11 @@ function withTimeout(promise, ms, fallback) {
 }
 
 async function defaultLaunch(options) {
+  // On a server (headless) the Playwright-bundled Chromium is tried first; locally
+  // fall back to an installed Chrome/Edge channel when no bundled browser exists.
+  const channels = options.headless ? [undefined, 'chrome', 'msedge'] : ['chrome', 'msedge', undefined];
   let lastErr;
-  for (const channel of ['chrome', 'msedge', undefined]) {
+  for (const channel of channels) {
     try {
       return await chromium.launch({ ...options, ...(channel ? { channel } : {}) });
     } catch (e) { lastErr = e; }
@@ -60,6 +101,10 @@ function findPortalPage(pages, origin) {
 
 function hostOf(page) {
   try { return new URL(page.url()).hostname; } catch { return 'unknown'; }
+}
+
+function isMicrosoftHost(host) {
+  return /(^|\.)(login\.microsoftonline\.com|login\.live\.com|login\.microsoft\.com|microsoftonline\.com)$/i.test(String(host || ''));
 }
 
 // Ask SAP's own start-up service from inside the real portal page: this uses the
@@ -121,6 +166,94 @@ async function wake(portal, launchpad) {
   }, launchpad);
 }
 
+// Read the state of a Microsoft sign-in page (email step, password step, MFA
+// number matching, CAPTCHA, error message...). Runs entirely inside the page so
+// nothing from the page (tokens, inputs) except the small shape below is returned.
+async function inspectLoginPage(page) {
+  try {
+    return await page.evaluate(() => {
+      /* __supersap_login_state */
+      const shown = (el) => {
+        if (!el) return false;
+        const cs = window.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return false;
+        return !!el.offsetParent || cs.position === 'fixed';
+      };
+      const firstShown = (selector) => {
+        for (const el of document.querySelectorAll(selector)) if (shown(el)) return el;
+        return null;
+      };
+      const textOf = (selector) => {
+        const el = firstShown(selector);
+        return el ? (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      };
+      let mfaNumber = '';
+      for (const sel of ['#idRichContext_DisplaySign', '[id*="DisplaySign"]', '[data-testid="displaySign"]']) {
+        const el = firstShown(sel);
+        if (!el) continue;
+        const m = (el.textContent || '').trim().match(/\b(\d{1,2})\b/);
+        if (m) { mfaNumber = m[1]; break; }
+      }
+      const errors = [];
+      for (const sel of ['#passwordError', '#usernameError', '#errorMessage', '#idSpan_SAOTCC_ErrorMsg', '#loginMessage']) {
+        const t = textOf(sel);
+        if (t) errors.push(t);
+      }
+      for (const el of document.querySelectorAll('[role="alert"]')) {
+        if (!shown(el)) continue;
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+        if (t) errors.push(t);
+      }
+      const bodyText = document.body && document.body.innerText
+        ? document.body.innerText.replace(/\s+/g, ' ').slice(0, 1500)
+        : '';
+      const captcha = !!firstShown('iframe[src*="arkose"], iframe[title*="Challenge"], iframe[title*="human"], #ArkoseFrame, #hipErrorContainer, [id*="captcha" i], [class*="captcha" i]');
+      const captchaText = /captcha|are you a robot|prove you.re human|אני לא רובוט|אימות אנושי|בדיקת אנושיות/i.test(bodyText);
+      const btn = firstShown('#idSIButton9');
+      const btnLabel = btn ? String(btn.value || btn.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const stayPrompt = !!firstShown('#KmsiCheckboxField') || /השאר אותי מחובר|להישאר מחובר|stay signed in/i.test(bodyText);
+      const staySignedIn = stayPrompt && /^(כן|yes|אישור)$/i.test(btnLabel);
+      const otpVisible = !!firstShown('#idTxtBx_SAOTCC_OTC, input[name="otc"]');
+      return {
+        url: location.href,
+        host: location.hostname,
+        emailVisible: !!firstShown('#i0116, input[name="loginfmt"]'),
+        passwordVisible: !!firstShown('#i0118, input[name="passwd"]'),
+        signInVisible: !!btn,
+        mfaNumber,
+        errors: Array.from(new Set(errors)),
+        captcha: captcha || captchaText,
+        captchaText: captchaText ? bodyText.slice(0, 400) : '',
+        staySignedIn,
+        otpVisible,
+      };
+    });
+  } catch {
+    return null; // page navigating / closed
+  }
+}
+
+function errorFromLoginState(state) {
+  const errText = (state.errors || []).join(' ');
+  const body = state.captchaText || '';
+  if (state.captcha || /captcha|robot|human|אנושי|רובוט/i.test(`${errText} ${body}`)) {
+    return loginError('CAPTCHA', 'Microsoft דרשה אימות אנושי (CAPTCHA), ולכן לא ניתן להשלים את ההתחברות אוטומטית. נסו שוב או התחברו דרך דפדפן במחשב.');
+  }
+  if (/denied|declined|rejected|נדחה|נדחתה|סירב|סירבה|סורב/i.test(errText)) {
+    return loginError('MFA_DENIED', 'הבקשה לאימות הדו־שלבי נדחתה בטלפון. נסו שוב ואשרו את ההתחברות.');
+  }
+  if (/timed out|timeout|תם הזמן|פג תוקף|הזמן עבר/i.test(errText)) {
+    return loginError('MFA_TIMEOUT', 'הבקשה לאימות הדו־שלבי פגה בזמן. נסו שוב.');
+  }
+  if (/password|passwd|username|loginfmt|incorrect|wrong|doesn.t exist|סיסמ|סיסמה|שם המשתמש|שגוי|שגויה|לא נכון|לא נכונה|לא קיים|אינו מזוהה/i.test(errText)) {
+    return loginError('INVALID_CREDENTIALS', 'שם המשתמש או הסיסמה שגויים. בדקו ונסו שוב.');
+  }
+  return loginError('LOGIN_FAILED', 'ההתחברות ל-Microsoft לא הושלמה. בדקו את הפרטים ונסו שוב.');
+}
+
 // Capture every live cookie that the browser would send to the SAP portal,
 // including cookies scoped to sub-paths or to the parent .technion.ac.il domain.
 async function captureCookies(context, sapOrigin) {
@@ -161,21 +294,56 @@ function createBrowserLogin({
   const START_UP = `${sapOrigin}/sap/bc/ui2/start_up?sap-client=700&sap-language=HE`;
   const note = (msg) => { try { log(msg); } catch { /* logging must never break login */ } };
 
-  return async function login({ signal } = {}) {
-    note('[login] opening sign-in window');
-    const browser = await launchImpl({ headless });
-    let closedByUser = false;
-    browser.on('disconnected', () => { closedByUser = true; });
+  return async function login(opts = {}) {
+    let { signal, email, password, onMfa, timeoutMs: overrideTimeoutMs } = opts || {};
+    const limitMs = Number.isFinite(overrideTimeoutMs) && overrideTimeoutMs > 0 ? overrideTimeoutMs : timeoutMs;
+    const deadline = Date.now() + limitMs;
+    const credentialFlow = email !== undefined || password !== undefined;
+    let pendingEmail = credentialFlow && email != null ? String(email) : '';
+    let pendingPassword = credentialFlow && password != null ? String(password) : '';
+    // Drop the references from the arguments object right away; only the local
+    // pending variables hold them until they are typed into the Microsoft form.
+    email = null;
+    password = null;
+
+    const closedError = () => new Error('חלון ההתחברות נסגר לפני שההתחברות הושלמה');
+    let browser = null;
+    let context = null;
+    let page = null;
+
     try {
-      const context = await browser.newContext({ locale: 'he-IL', viewport: { width: 1180, height: 820 } });
-      const page = await context.newPage();
-      await page.goto(loginUrl, { waitUntil: 'domcontentloaded' }).catch((e) => note(`[login] portal navigation: ${String((e && e.message) || e).split('\n')[0]}`));
-      if (typeof page.bringToFront === 'function') await page.bringToFront().catch(() => {});
+      if (credentialFlow && (!pendingEmail.trim() || !pendingPassword)) {
+        throw loginError('INVALID_INPUT', 'יש להזין כתובת מייל וסיסמה');
+      }
+      note(credentialFlow ? '[login] opening sign-in browser' : '[login] opening sign-in window');
+      browser = await launchImpl({ headless, args: launchArgsFor() });
+      let closedByUser = false;
+      browser.on('disconnected', () => { closedByUser = true; });
+
+      let userAgent = USER_AGENT;
+      try {
+        const ver = typeof browser.version === 'function' ? browser.version() : '';
+        const major = /^(\d+)/.exec(String(ver || ''));
+        if (major) userAgent = USER_AGENT.replace(/Chrome\/\d+/, `Chrome/${major[1]}`);
+      } catch { /* keep the static UA */ }
+
+      context = await browser.newContext({ locale: 'he-IL', viewport: { width: 1180, height: 820 }, userAgent });
+      page = await context.newPage();
+      let navError = null;
+      const gotoTimeout = Math.max(1000, Math.min(30000, deadline - Date.now()));
+      await page.goto(loginUrl, { waitUntil: 'domcontentloaded', timeout: gotoTimeout }).catch((e) => {
+        navError = e;
+        note(`[login] portal navigation: ${String((e && e.message) || e).split('\n')[0]}`);
+      });
+      if (!credentialFlow && typeof page.bringToFront === 'function') await page.bringToFront().catch(() => {});
 
       const started = Date.now();
       const loggedHosts = new Set();
       let user = null;
       let lastWake = 0;
+      let sawMicrosoft = false;
+      let lastMfa = '';
+      let lastYesClick = 0;
 
       const check = async (portal) => {
         let st = await pageProbe(portal, START_UP);
@@ -201,20 +369,84 @@ function createBrowserLogin({
       let candidateUrl = '';
       let candidateSince = 0;
 
-      while (Date.now() - started < timeoutMs) {
-        if (signal?.aborted) throw Object.assign(new Error('ההתחברות בוטלה'), { code: 'CANCELLED' });
-        if (closedByUser) throw new Error('חלון ההתחברות נסגר לפני שההתחברות הושלמה');
+      while (Date.now() < deadline) {
+        if (signal?.aborted) throw loginError('CANCELLED', 'ההתחברות בוטלה');
+        if (closedByUser) throw closedError();
 
         const open = currentPages();
-        if (typeof context.pages === 'function' && !open.length) {
-          throw new Error('חלון ההתחברות נסגר לפני שההתחברות הושלמה');
-        }
+        if (typeof context.pages === 'function' && !open.length) throw closedError();
 
         const lead = open[0] || page;
         const host = hostOf(lead);
         if (host && !loggedHosts.has(host)) {
           loggedHosts.add(host);
           note(`[login] window at ${host}`);
+        }
+
+        let handledStep = false;
+        if (credentialFlow) {
+          const msPages = open.filter((p) => isMicrosoftHost(hostOf(p)));
+          for (const mp of msPages) {
+            const st = await inspectLoginPage(mp);
+            if (!st) continue;
+            sawMicrosoft = true;
+            const mfaNumber = st.mfaNumber || '';
+            if (mfaNumber && mfaNumber !== lastMfa) {
+              lastMfa = mfaNumber;
+              note('[login] MFA number matching challenge displayed');
+              try { if (typeof onMfa === 'function') onMfa(mfaNumber); } catch (e) {
+                note(`[login] MFA callback failed: ${String((e && e.message) || e).split('\n')[0]}`);
+              }
+            }
+            if (st.captcha) throw errorFromLoginState(st);
+            if (st.otpVisible) {
+              throw loginError('MFA_METHOD', 'Microsoft דרשה שיטת אימות שאינה אישור עם מספר בטלפון (Number Matching). לא ניתן להשלים אותה אוטומטית.');
+            }
+            const errText = (st.errors || []).join(' ');
+            if (errText) {
+              if (mfaNumber) {
+                if (/denied|declined|rejected|נדח|סירב|סורב|timed out|timeout|תם הזמן|פג תוקף/i.test(errText)) {
+                  throw errorFromLoginState({ ...st, captcha: false, captchaText: '' });
+                }
+              } else {
+                throw errorFromLoginState(st);
+              }
+            }
+            if (st.staySignedIn && Date.now() - lastYesClick > 1500) {
+              lastYesClick = Date.now();
+              await mp.click(SELECTORS.next).catch((e) => note(`[login] keep-signed-in click failed: ${String((e && e.message) || e).split('\n')[0]}`));
+              note('[login] accepted keep-me-signed-in prompt');
+              handledStep = true;
+              break;
+            }
+            if (pendingEmail && st.emailVisible) {
+              try {
+                await mp.fill(SELECTORS.email, pendingEmail);
+              } catch {
+                throw loginError('LOGIN_FAILED', 'ההתחברות ל-Microsoft לא הושלמה. בדקו את הפרטים ונסו שוב.');
+              } finally {
+                pendingEmail = '';
+              }
+              await mp.click(SELECTORS.next);
+              note('[login] email submitted');
+              handledStep = true;
+              break;
+            }
+            if (pendingPassword && st.passwordVisible) {
+              try {
+                await mp.fill(SELECTORS.password, pendingPassword);
+              } catch {
+                throw loginError('LOGIN_FAILED', 'ההתחברות ל-Microsoft לא הושלמה. בדקו את הפרטים ונסו שוב.');
+              } finally {
+                // The password has been typed into Microsoft's own form; drop our copy.
+                pendingPassword = '';
+              }
+              await mp.click(SELECTORS.next);
+              note('[login] password submitted');
+              handledStep = true;
+              break;
+            }
+          }
         }
 
         const portal = findPortalPage(open, sapOrigin);
@@ -226,7 +458,8 @@ function createBrowserLogin({
         } else {
           candidate = null; candidateUrl = ''; candidateSince = 0;
         }
-        const settled = portal && candidate === portal && Date.now() - candidateSince >= Math.min(pollMs, 1000);
+        const portalAllowed = !credentialFlow || (sawMicrosoft && !handledStep && !pendingEmail && !pendingPassword);
+        const settled = portal && portalAllowed && candidate === portal && Date.now() - candidateSince >= Math.min(pollMs, 1000);
         if (settled) {
           // The window is back on the Technion portal (usually the old SAP home page).
           // Check whether SAP already reports a signed-in user.
@@ -242,9 +475,9 @@ function createBrowserLogin({
               note(`[login] launchpad frame failed: ${String((e && e.message) || e).split('\n')[0]}`);
               return false;
             });
-            const left = timeoutMs - (Date.now() - started);
+            const left = deadline - Date.now();
             if (left > 0) await sleep(Math.min(wakeSettleMs, left));
-            if (woke && Date.now() - started < timeoutMs) {
+            if (woke && Date.now() < deadline) {
               const again = findPortalPage(currentPages(), sapOrigin);
               if (again) {
                 user = await check(again);
@@ -253,13 +486,26 @@ function createBrowserLogin({
             }
           }
         }
-        await sleep(pollMs);
+        let stepDelay = pollMs;
+        if (handledStep) stepDelay = Math.min(pollMs, 250);
+        else if (credentialFlow && !sawMicrosoft) stepDelay = Math.min(pollMs, 400);
+        const remaining = deadline - Date.now();
+        if (remaining > 0) await sleep(Math.min(stepDelay, remaining));
       }
 
       if (!user) {
         const where = (typeof context.pages === 'function' ? context.pages() : [page])
           .filter(isOpen).map(hostOf).filter(Boolean);
         note(`[login] timed out; open window hosts: ${where.join(', ') || 'none'}`);
+        if (credentialFlow) {
+          if (lastMfa) {
+            throw loginError('TIMEOUT', 'ההתחברות לא הושלמה: בקשת האימות הדו־שלבי לא אושרה בטלפון בזמן שהוקצה. אשרו את הבקשה ונסו שוב.');
+          }
+          if (navError && !sawMicrosoft) {
+            throw loginError('NAVIGATION', 'לא ניתן להגיע לעמוד ההתחברות של הטכניון. בדקו את החיבור ונסו שוב.');
+          }
+          throw loginError('TIMEOUT', 'ההתחברות לא הושלמה בפרק הזמן שהוקצה. אפשר לנסות שוב.');
+        }
         throw new Error('ההתחברות לא הושלמה בפרק הזמן שהוקצה. אפשר לנסות שוב.');
       }
 
@@ -272,9 +518,18 @@ function createBrowserLogin({
       note(`[login] failed: ${(err && err.message) || err}`);
       throw err;
     } finally {
-      await browser.close().catch(() => {});
+      pendingEmail = '';
+      pendingPassword = '';
+      try { await page?.close?.(); } catch { /* already gone */ }
+      try { await context?.close?.(); } catch { /* already gone */ }
+      try { await browser?.close?.(); } catch { /* already gone */ }
     }
   };
 }
 
-module.exports = { createBrowserLogin };
+module.exports = {
+  createBrowserLogin,
+  DEFAULT_LAUNCH_ARGS,
+  launchArgsFor,
+  USER_AGENT,
+};

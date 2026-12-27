@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createBrowserLogin } = require('../lib/browser-login');
+const { createBrowserLogin, DEFAULT_LAUNCH_ARGS, launchArgsFor } = require('../lib/browser-login');
 const { jsonResponse } = require('./helpers');
 
 const SAP = 'https://portalex.technion.ac.il';
@@ -21,9 +21,13 @@ function fakeBrowser({
   startResponse = () => new Response('', { status: 404 }),
   cookies = PORTAL_COOKIES,
   wakeResult = true,
+  getLoginState = null,
+  onFill = null,
+  onClick = null,
 } = {}) {
   const state = {
-    closed: false, goto: [], probes: [], wakes: [], apiCalls: [], cookiesCalls: [],
+    closed: false, pageClosed: false, contextClosed: false,
+    goto: [], probes: [], wakes: [], apiCalls: [], cookiesCalls: [], fills: [], clicks: [],
     contextOptions: null, disconnectCb: null,
   };
   const defs = [{ name: 'main', url: startUrl }, ...extraPages];
@@ -35,11 +39,23 @@ function fakeBrowser({
     isClosed() { return this._closed; },
     async goto(url, opts) { state.goto.push([url, opts]); },
     async bringToFront() {},
+    async fill(selector, value) {
+      state.fills.push({ page: def.name, selector, value });
+      if (onFill) await onFill({ page: this, selector, value, state });
+    },
+    async click(selector) {
+      state.clicks.push({ page: def.name, selector });
+      if (onClick) await onClick({ page: this, selector, state });
+    },
+    async close() { this._closed = true; state.pageClosed = true; },
     async evaluate(fn, arg) {
       const src = String(fn);
       if (src.includes('__supersap_login_wake')) {
         state.wakes.push({ page: def.name, src: arg });
         return wakeResult;
+      }
+      if (src.includes('__supersap_login_state')) {
+        return getLoginState ? getLoginState({ page: this, state }) : null;
       }
       state.probes.push({ page: def.name, url: arg });
       const out = await startResponse(arg, { page: def.name });
@@ -77,6 +93,7 @@ function fakeBrowser({
       state.cookiesCalls.push(origin === undefined ? null : origin);
       return cookies;
     },
+    async close() { state.contextClosed = true; },
   };
   const browser = {
     on(event, cb) { if (event === 'disconnected') state.disconnectCb = cb; },
@@ -84,6 +101,67 @@ function fakeBrowser({
     async close() { state.closed = true; },
   };
   return { browser, state, pages };
+}
+
+// A fake Microsoft Entra sign-in: email step → password step → MFA Number Matching
+// → (approval) back to the portal. `behavior` can force wrong password, CAPTCHA,
+// OTP method, denied push or a never-approved MFA.
+function fakeCredentialBrowser({ behavior = 'success', mfaNumber = '42', ...opts } = {}) {
+  const flow = {
+    phase: behavior === 'captcha' ? 'captcha' : 'email',
+    email: '', password: '', emailFilled: false, passwordFilled: false,
+    errorText: behavior === 'wrong-password' ? 'הסיסמה או שם המשתמש שלך שגויים' : '',
+    mfaPolls: 0,
+  };
+  const base = (extra = {}) => ({
+    url: MS_LOGIN, host: 'login.microsoftonline.com',
+    emailVisible: false, passwordVisible: false, signInVisible: false,
+    mfaNumber: '', errors: [], captcha: false, captchaText: '',
+    staySignedIn: false, otpVisible: false, ...extra,
+  });
+  let fake;
+  const stateFor = () => {
+    if (flow.phase === 'portal') return base({ url: `${SAP}/irj/portal`, host: 'portalex.technion.ac.il' });
+    if (flow.phase === 'email') return base({ emailVisible: true, signInVisible: true });
+    if (flow.phase === 'password') return base({ passwordVisible: true, signInVisible: true });
+    if (flow.phase === 'error') return base({ passwordVisible: true, signInVisible: true, errors: [flow.errorText] });
+    if (flow.phase === 'captcha') return base({ captcha: true, captchaText: 'captcha' });
+    if (flow.phase === 'otp') return base({ otpVisible: true, signInVisible: true });
+    if (flow.phase === 'kmsi') return base({ signInVisible: true, staySignedIn: true });
+    if (flow.phase === 'mfa') {
+      flow.mfaPolls++;
+      if (behavior === 'denied') {
+        if (flow.mfaPolls >= 2) { flow.phase = 'error'; flow.errorText = 'Sign-in was denied'; return stateFor(); }
+      } else if (behavior === 'success' && flow.mfaPolls >= 2) {
+        flow.phase = 'portal';
+        fake.pages[0]._url = `${SAP}/irj/portal`;
+        return base({ url: `${SAP}/irj/portal`, host: 'portalex.technion.ac.il' });
+      }
+      return base({ mfaNumber });
+    }
+    return base();
+  };
+  fake = fakeBrowser({
+    startUrl: MS_LOGIN,
+    cookies: opts.cookies,
+    startResponse: opts.startResponse || (() => jsonResponse({ firstName: 'דנה', lastName: 'כהן', userId: 'DANA' })),
+    getLoginState: () => stateFor(),
+    onFill: ({ selector, value }) => {
+      if (selector === '#i0116') { flow.email = value; flow.emailFilled = true; }
+      if (selector === '#i0118') { flow.password = value; flow.passwordFilled = true; }
+    },
+    onClick: ({ selector }) => {
+      if (selector !== '#idSIButton9') return;
+      if (flow.phase === 'email') flow.phase = 'password';
+      else if (flow.phase === 'password') {
+        if (behavior === 'wrong-password') flow.phase = 'error';
+        else if (behavior === 'otp') flow.phase = 'otp';
+        else if (behavior === 'kmsi') flow.phase = 'kmsi';
+        else flow.phase = 'mfa';
+      } else if (flow.phase === 'kmsi') flow.phase = 'mfa';
+    },
+  });
+  return { ...fake, flow };
 }
 
 function makeLogin(fake, extra = {}) {
@@ -104,7 +182,8 @@ test('real login flow: checks start_up from inside the portal page and captures 
   });
   const { login, launchOpts, logs } = makeLogin(fake);
   const out = await login({});
-  assert.deepEqual(launchOpts(), { headless: false });
+  assert.equal(launchOpts().headless, false);
+  assert.deepEqual(launchOpts().args, launchArgsFor());
   assert.deepEqual(out, { cookies: 'SAP_SESSION=abc; MYSAPSSO2=sso', user: { name: 'דנה כהן', username: 'DANA' } });
   assert.equal(fake.state.closed, true);
   assert.deepEqual(fake.state.goto.map(([u]) => u), [LOGIN_URL]);
@@ -223,4 +302,165 @@ test('no session cookies means no session', async () => {
   const { login } = makeLogin(fake);
   await assert.rejects(login({}), /עוגיות/);
   assert.equal(fake.state.closed, true);
+});
+
+/* ---------------------- headless credential login ---------------------- */
+
+test('launch flags: full container-safe list on Linux, --single-process skipped on Windows', () => {
+  assert.deepEqual([...DEFAULT_LAUNCH_ARGS], [
+    '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--single-process',
+  ]);
+  assert.deepEqual(launchArgsFor('linux'), [...DEFAULT_LAUNCH_ARGS]);
+  assert.deepEqual(launchArgsFor('win32'), [
+    '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
+  ]);
+});
+
+test('credential flow: fills Microsoft email/password, relays MFA number, captures cookies and cleans up', async () => {
+  const fake = fakeCredentialBrowser();
+  const { login, launchOpts, logs } = makeLogin(fake, { headless: true, timeoutMs: 2000, pollMs: 5, wakeSettleMs: 5 });
+  const mfaSeen = [];
+  const email = 'student@campus.technion.ac.il';
+  const password = 'Sup3r!Secret#42';
+  const out = await login({ email, password, onMfa: (n) => mfaSeen.push(n) });
+
+  assert.equal(launchOpts().headless, true);
+  assert.deepEqual(out.cookies, 'SAP_SESSION=abc; MYSAPSSO2=sso');
+  assert.equal(out.user.username, 'DANA');
+  assert.deepEqual(mfaSeen, ['42']);
+  assert.equal(fake.flow.emailFilled, true);
+  assert.equal(fake.flow.passwordFilled, true);
+  assert.deepEqual(fake.state.fills.map((f) => [f.selector, f.value]), [
+    ['#i0116', email], ['#i0118', password],
+  ]);
+  // Password was submitted once, then the browser/page/context were closed.
+  assert.equal(fake.state.clicks.filter((c) => c.selector === '#idSIButton9').length, 2);
+  assert.equal(fake.state.closed, true);
+  assert.equal(fake.state.contextClosed, true);
+  assert.equal(fake.state.pageClosed, true);
+  // Diagnostics never contain the password, the MFA digits or cookie values.
+  assert.ok(logs.some((l) => /MFA number matching challenge displayed/.test(l)));
+  assert.ok(logs.some((l) => /password submitted/.test(l)));
+  assert.ok(!logs.some((l) => l.includes(password) || l.includes('Sup3r') || l.includes('42')));
+  assert.ok(!logs.some((l) => /abc|sso/.test(l)));
+});
+
+test('credential flow: wrong password fails with a clear error and closes the browser', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'wrong-password' });
+  const { login, logs } = makeLogin(fake, { headless: true, timeoutMs: 2000, pollMs: 5 });
+  const password = 'WrongPass!123';
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password }),
+    (err) => err.code === 'INVALID_CREDENTIALS' && /סיסמה/.test(err.message),
+  );
+  assert.equal(fake.state.closed, true);
+  assert.equal(fake.state.contextClosed, true);
+  assert.ok(!logs.some((l) => l.includes(password)));
+});
+
+test('credential flow: CAPTCHA challenge is reported cleanly instead of hanging', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'captcha' });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 2000, pollMs: 5 });
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password: 'pw' }),
+    (err) => err.code === 'CAPTCHA' && /CAPTCHA|אנושי/.test(err.message),
+  );
+  assert.equal(fake.state.closed, true);
+  assert.equal(fake.state.fills.length, 0);
+});
+
+test('credential flow: unsupported OTP method fails fast with a clear error', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'otp' });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 2000, pollMs: 5 });
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password: 'pw' }),
+    (err) => err.code === 'MFA_METHOD' && /Number Matching/.test(err.message),
+  );
+  assert.equal(fake.state.closed, true);
+});
+
+test('credential flow: MFA denial from the phone is reported', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'denied' });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 2000, pollMs: 5 });
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password: 'pw' }),
+    (err) => err.code === 'MFA_DENIED' && /נדחתה/.test(err.message),
+  );
+  assert.equal(fake.state.closed, true);
+});
+
+test('credential flow: times out if MFA is never approved, and closes the browser', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'mfa-timeout' });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 80, pollMs: 5, wakeSettleMs: 5 });
+  const mfaSeen = [];
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password: 'pw', onMfa: (n) => mfaSeen.push(n) }),
+    (err) => err.code === 'TIMEOUT' && /לא הושלמה/.test(err.message) && /אימות הדו־שלבי/.test(err.message),
+  );
+  assert.deepEqual(mfaSeen, ['42']);
+  assert.equal(fake.state.closed, true);
+  assert.equal(fake.state.contextClosed, true);
+});
+
+test('credential flow: times out when the Microsoft form never appears', async () => {
+  const fake = fakeBrowser({ startUrl: 'about:blank', startResponse: () => new Response('', { status: 401 }) });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 60, pollMs: 5 });
+  await assert.rejects(
+    login({ email: 'student@technion.ac.il', password: 'pw' }),
+    (err) => err.code === 'TIMEOUT' && /לא הושלמה/.test(err.message),
+  );
+  assert.equal(fake.state.closed, true);
+});
+
+test('credential flow: aborting while waiting for MFA cancels and cleans up', async () => {
+  const fake = fakeCredentialBrowser({ behavior: 'mfa-timeout' });
+  const { login } = makeLogin(fake, { headless: true, timeoutMs: 5000, pollMs: 5 });
+  const controller = new AbortController();
+  const p = login({
+    email: 'student@technion.ac.il', password: 'pw', signal: controller.signal,
+    onMfa: () => controller.abort(),
+  });
+  await assert.rejects(p, (err) => err.code === 'CANCELLED');
+  assert.equal(fake.state.closed, true);
+});
+
+test('credential flow: missing email or password is rejected before launching a browser', async () => {
+  let launched = false;
+  const login = createBrowserLogin({
+    loginUrl: LOGIN_URL, sapOrigin: SAP, timeoutMs: 1000, pollMs: 5,
+    headless: true,
+    launchImpl: async () => { launched = true; throw new Error('should not launch'); },
+  });
+  await assert.rejects(login({ email: 'student@technion.ac.il' }), (err) => err.code === 'INVALID_INPUT');
+  assert.equal(launched, false);
+});
+
+test('null-safe finally: a failure after launch still closes the context and browser', async () => {
+  let closed = false;
+  let contextClosed = false;
+  const login = createBrowserLogin({
+    loginUrl: LOGIN_URL, sapOrigin: SAP, timeoutMs: 1000, pollMs: 5, headless: true,
+    launchImpl: async () => ({
+      on() {},
+      async version() { return '143.0.0.0'; },
+      async newContext() {
+        return {
+          async newPage() { throw new Error('boom'); },
+          async close() { contextClosed = true; },
+        };
+      },
+      async close() { closed = true; },
+    }),
+  });
+  await assert.rejects(login({}), /boom/);
+  assert.equal(closed, true);
+  assert.equal(contextClosed, true);
+});
+
+test('null-safe finally: launch failure propagates without throwing in cleanup', async () => {
+  const login = createBrowserLogin({
+    loginUrl: LOGIN_URL, sapOrigin: SAP, timeoutMs: 1000, pollMs: 5, headless: true,
+    launchImpl: async () => { throw new Error('browser missing'); },
+  });
+  await assert.rejects(login({}), /browser missing/);
 });

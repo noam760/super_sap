@@ -1,64 +1,227 @@
 const { randomToken, encrypt, decrypt } = require('./crypto');
 
 // Keeps pending browser logins and issued opaque tokens mapped (in memory) to
-// encrypted SAP session cookies. Student passwords never reach this layer.
-function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = () => Date.now() }) {
+// encrypted SAP session cookies. In the headless credential flow the email and
+// password are passed straight to the login function for that one attempt and
+// are never stored on the login entry, logged or persisted.
+function createAuthManager({
+  secret,
+  login,
+  ttlMs = 12 * 60 * 60 * 1000,
+  agentTtlMs = 15 * 60 * 1000,
+  passwordTimeoutMs = 100_000,
+  now = () => Date.now(),
+}) {
   const sessions = new Map(); // token -> { token, cookiesEnc, cookies, user, expiresAt, cache, client }
-  const logins = new Map(); // loginId -> { state, token, user, error, createdAt, controller }
+  const logins = new Map(); // loginId -> { state, method, token, user, error, mfaNumber, createdAt, controller }
+  const agentCodes = new Map(); // one-time pairing code -> loginId
+  const AGENT_EXPIRED = 'פג הזמן להשלמת ההתחברות מהמחשב. נסו שוב.';
+  const BUSY = 'התחברות אחרת כבר מתבצעת כרגע. המתינו שתסתיים ונסו שוב.';
+  let activePlaywright = null; // loginId of the single Chrome/Chromium login currently running
 
   function gc() {
-    const cutoff = now() - 30 * 60 * 1000;
+    const nowMs = now();
+    const cutoff = nowMs - 30 * 60 * 1000;
     for (const [id, e] of logins) {
-      if (e.state !== 'pending' && e.createdAt < cutoff) logins.delete(id);
+      if (e.state === 'pending' && e.method === 'agent' && e.expiresAt <= nowMs) {
+        e.state = 'error';
+        e.error = AGENT_EXPIRED;
+        if (e.code) agentCodes.delete(e.code);
+      }
+      const running = e.state === 'pending' || e.state === 'mfa';
+      if (!running && e.createdAt < cutoff) logins.delete(id);
     }
   }
 
+  function release(id) {
+    if (activePlaywright === id) activePlaywright = null;
+  }
+
+  function openSession(cookies, user) {
+    if (!cookies) throw new Error('לא התקבלו עוגיות סשן מהטכניון');
+    const token = randomToken();
+    sessions.set(token, {
+      token,
+      cookiesEnc: encrypt(cookies, secret),
+      cookies,
+      user: user || {},
+      expiresAt: now() + ttlMs,
+      cache: new Map(),
+      client: null,
+    });
+    return token;
+  }
+
+  // Interactive browser login (the student types the credentials in the window).
+  // Only one Playwright login may run at a time.
   function startLogin() {
     gc();
+    if (activePlaywright) return null;
     const loginId = randomToken();
-    const entry = { state: 'pending', createdAt: now(), controller: new AbortController() };
+    const entry = { state: 'pending', method: 'browser', createdAt: now(), controller: new AbortController() };
     logins.set(loginId, entry);
+    activePlaywright = loginId;
     Promise.resolve()
       .then(() => login({ signal: entry.controller.signal }))
       .then(({ cookies, user }) => {
         if (entry.state === 'cancelled') return;
-        if (!cookies) throw new Error('לא התקבלו עוגיות סשן מהטכניון');
-        const token = randomToken();
-        sessions.set(token, {
-          token,
-          cookiesEnc: encrypt(cookies, secret),
-          cookies,
-          user: user || {},
-          expiresAt: now() + ttlMs,
-          cache: new Map(),
-          client: null,
-        });
+        entry.token = openSession(cookies, user);
         entry.state = 'ready';
-        entry.token = token;
         entry.user = user || {};
       })
       .catch((err) => {
         if (entry.state === 'cancelled') return;
         entry.state = err && err.code === 'CANCELLED' ? 'cancelled' : 'error';
         entry.error = (err && err.message) || 'ההתחברות נכשלה';
-      });
+      })
+      .finally(() => release(loginId));
     return loginId;
+  }
+
+  // Headless credential login: the password is handed straight to the login
+  // function and never stored on the login entry or exposed by getLoginStatus.
+  // Only one Playwright login may run at a time (mutex via activePlaywright).
+  function startPasswordLogin({ email, password } = {}) {
+    gc();
+    if (activePlaywright) return { ok: false, status: 429, busy: true, error: BUSY };
+    const mail = typeof email === 'string' ? email.trim() : '';
+    const pwd = typeof password === 'string' ? password : '';
+    if (!mail || !pwd) return { ok: false, status: 400, error: 'יש להזין כתובת מייל וסיסמה' };
+
+    const loginId = randomToken();
+    const entry = { state: 'pending', method: 'password', createdAt: now(), controller: new AbortController() };
+    logins.set(loginId, entry);
+    activePlaywright = loginId;
+    const creds = { email: mail, password: pwd };
+
+    Promise.resolve()
+      .then(() => {
+        // Move the credentials out of the holder object so it no longer holds them.
+        const mailToUse = creds.email;
+        const passToUse = creds.password;
+        creds.email = '';
+        creds.password = '';
+        return login({
+          signal: entry.controller.signal,
+          email: mailToUse,
+          password: passToUse,
+          timeoutMs: passwordTimeoutMs,
+          onMfa: (number) => {
+            if (entry.state !== 'pending' && entry.state !== 'mfa') return;
+            const code = String(number == null ? '' : number).trim();
+            if (!/^\d{1,2}$/.test(code)) return;
+            entry.mfaNumber = code;
+            entry.state = 'mfa';
+          },
+        });
+      })
+      .then(({ cookies, user }) => {
+        if (entry.state === 'cancelled') return;
+        entry.token = openSession(cookies, user);
+        entry.user = user || {};
+        entry.mfaNumber = '';
+        entry.state = 'ready';
+      })
+      .catch((err) => {
+        if (entry.state === 'cancelled') return;
+        entry.mfaNumber = '';
+        entry.state = err && err.code === 'CANCELLED' ? 'cancelled' : 'error';
+        entry.error = (err && err.message) || 'ההתחברות נכשלה';
+      })
+      .finally(() => {
+        creds.email = '';
+        creds.password = '';
+        entry.mfaNumber = '';
+        release(loginId);
+      });
+    return { ok: true, loginId };
+  }
+
+  // For servers without a visible desktop (e.g. Render): the site shows a one-time
+  // pairing code, a small connector on the student's own computer signs in with the
+  // local Chrome/Edge and posts only the captured SAP cookies back to the site.
+  function startAgentLogin() {
+    gc();
+    const loginId = randomToken();
+    const code = randomToken().slice(0, 24); // 96 bits, copy/paste friendly
+    logins.set(loginId, {
+      state: 'pending', method: 'agent', code, createdAt: now(), expiresAt: now() + agentTtlMs,
+    });
+    agentCodes.set(code, loginId);
+    return { loginId, code, expiresIn: agentTtlMs };
+  }
+
+  function agentEntry(code) {
+    const key = typeof code === 'string' ? code.trim() : '';
+    if (!key) return null;
+    const id = agentCodes.get(key);
+    if (!id) return null;
+    const e = logins.get(id);
+    if (!e || e.method !== 'agent' || e.state !== 'pending') {
+      agentCodes.delete(key);
+      return null;
+    }
+    if (e.expiresAt <= now()) {
+      e.state = 'error';
+      e.error = AGENT_EXPIRED;
+      agentCodes.delete(key);
+      return null;
+    }
+    return e;
+  }
+
+  function verifyAgentCode(code) {
+    return !!agentEntry(code);
+  }
+
+  function completeAgentLogin(code, { cookies, user } = {}) {
+    const e = agentEntry(code);
+    if (!e) return { ok: false, status: 404, error: 'קוד ההתחברות שגוי או שפג תוקפו' };
+    agentCodes.delete(e.code);
+    try {
+      if (!cookies) throw new Error('לא התקבלו עוגיות סשן מהטכניון');
+      e.token = openSession(cookies, user || {});
+      e.user = user || {};
+      e.state = 'ready';
+      return { ok: true };
+    } catch (err) {
+      e.state = 'error';
+      e.error = (err && err.message) || 'ההתחברות נכשלה';
+      return { ok: false, status: 400, error: e.error };
+    }
+  }
+
+  function failAgentLogin(code, error) {
+    const e = agentEntry(code);
+    if (!e) return false;
+    agentCodes.delete(e.code);
+    e.state = 'error';
+    e.error = String(error || 'ההתחברות נכשלה').trim().slice(0, 300) || 'ההתחברות נכשלה';
+    return true;
   }
 
   function getLoginStatus(loginId) {
     const e = logins.get(loginId);
     if (!e) return { state: 'unknown' };
+    if (e.state === 'pending' && e.method === 'agent' && e.expiresAt <= now()) {
+      e.state = 'error';
+      e.error = AGENT_EXPIRED;
+      agentCodes.delete(e.code);
+    }
     if (e.state === 'ready') return { state: 'ready', token: e.token, user: e.user };
     if (e.state === 'error') return { state: 'error', error: e.error };
+    if (e.state === 'mfa') return { state: 'mfa', mfaNumber: e.mfaNumber || '' };
     return { state: e.state };
   }
 
   function cancelLogin(loginId) {
     const e = logins.get(loginId);
     if (!e) return false;
-    if (e.state === 'pending') {
+    if (e.code) agentCodes.delete(e.code);
+    if (e.state === 'pending' || e.state === 'mfa') {
       e.state = 'cancelled';
-      try { e.controller.abort(); } catch {}
+      e.mfaNumber = '';
+      try { e.controller?.abort(); } catch { /* agent logins have no controller */ }
     }
     return true;
   }
@@ -99,7 +262,11 @@ function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = (
 
   function count() { return sessions.size; }
 
-  return { startLogin, getLoginStatus, cancelLogin, validate, updateCookies, logout, count };
+  return {
+    startLogin, startPasswordLogin, startAgentLogin, verifyAgentCode, completeAgentLogin, failAgentLogin,
+    getLoginStatus, cancelLogin, validate, updateCookies, logout, count,
+    isBusy: () => !!activePlaywright,
+  };
 }
 
 module.exports = { createAuthManager };

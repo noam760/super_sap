@@ -208,9 +208,14 @@
 
   /* ----------------------------- login flow ------------------------- */
   let loginId = '';
+  let loginMode = 'browser';
+  let loginUi = 'idle';
+  let mfaNumber = '';
   let pollTimer = 0;
   let pollToken = 0;
   let netFails = 0;
+
+  const NO_SERVER_MESSAGE = 'אין חיבור לשרת SuperSap. בדקו שהוא פועל ונסו שוב.';
 
   function setLoginStatus(text, kind) {
     const el = $('login-status');
@@ -218,12 +223,57 @@
     el.textContent = text || '';
     el.classList.toggle('error', kind === 'error');
   }
+  function setMfaNumber(value) {
+    mfaNumber = value ? String(value) : '';
+    const el = $('login-mfa-number');
+    if (el) el.textContent = mfaNumber || '--';
+  }
+  function clearCredentials() {
+    const pass = $('login-password');
+    if (pass) pass.value = '';
+    setMfaNumber('');
+  }
+  function applyLoginUi() {
+    const idle = loginUi === 'idle';
+    const pending = loginUi === 'pending';
+    const mfa = loginUi === 'mfa';
+    const agent = loginUi === 'agent';
+    const form = $('login-form'); const agentStart = $('login-agent-start');
+    const cancel = $('login-cancel'); const steps = $('login-steps');
+    const agentBox = $('login-agent'); const mfaBox = $('login-mfa');
+    if (form) form.hidden = !(idle && loginMode === 'browser');
+    if (agentStart) agentStart.hidden = !(idle && loginMode === 'agent');
+    if (cancel) cancel.hidden = idle;
+    if (steps) steps.hidden = !(pending && loginMode !== 'agent');
+    if (mfaBox) mfaBox.hidden = !mfa;
+    if (agentBox) agentBox.hidden = !(agent && loginMode === 'agent');
+  }
   function setLoginUi(name) {
-    const pending = name === 'pending';
-    const btn = $('login-btn'); const cancel = $('login-cancel'); const steps = $('login-steps');
-    if (btn) { btn.hidden = pending; btn.disabled = pending; }
-    if (cancel) cancel.hidden = !pending;
-    if (steps) steps.hidden = !pending;
+    loginUi = name;
+    if (name === 'idle') clearCredentials();
+    else if (name !== 'mfa') setMfaNumber('');
+    applyLoginUi();
+  }
+  function setAgentCommand(data) {
+    const cmd = $('agent-cmd');
+    if (!cmd) return;
+    cmd.textContent = data && data.mode === 'agent'
+      ? `npm run connect -- ${location.origin} ${data.code || ''}`.trim()
+      : '';
+  }
+  async function loadAuthConfig() {
+    try {
+      const r = await fetch('/api/auth/config', {
+        credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
+      });
+      if (!r.ok) return;
+      const data = await r.json().catch(() => ({}));
+      const next = data && data.loginMode === 'agent' ? 'agent' : 'browser';
+      if (next !== loginMode) {
+        loginMode = next;
+        if (loginUi === 'idle') applyLoginUi();
+      }
+    } catch { /* keep the default browser mode */ }
   }
   function stopPolling() {
     clearTimeout(pollTimer);
@@ -231,27 +281,47 @@
     pollToken++;
   }
 
-  async function startLogin() {
+  async function startLogin(options = {}) {
     stopPolling();
     const my = ++pollToken;
     loginId = '';
     netFails = 0;
+    const agentOnly = options.agent === true || loginMode === 'agent';
+    let email = '';
+    let password = '';
+    if (!agentOnly) {
+      const emailEl = $('login-email'); const passEl = $('login-password');
+      email = emailEl ? emailEl.value.trim() : '';
+      password = passEl ? passEl.value : '';
+      if (passEl) passEl.value = '';
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+        password = '';
+        setLoginStatus('יש להזין כתובת מייל טכניונית וסיסמה תקינים.', 'error');
+        return;
+      }
+    }
     setLoginUi('pending');
-    setLoginStatus('פותח את חלון ההתחברות של הטכניון...');
+    setLoginStatus(agentOnly ? 'מכין קוד התחברות...' : 'מתחבר לחשבון הטכניוני...');
     let data;
+    let body = '';
     try {
+      body = agentOnly ? '{}' : JSON.stringify({ email, password });
+      email = '';
+      password = '';
       const r = await fetch('/api/auth/login/start', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body,
       });
       data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || `השרת החזיר שגיאה (${r.status})`);
     } catch (e) {
+      email = ''; password = ''; body = '';
       if (my !== pollToken) return;
       setLoginUi('idle');
-      setLoginStatus((e && e.message && !/fetch/i.test(e.message)) ? e.message : 'אין חיבור לשרת SuperSap. בדקו שהוא פועל ונסו שוב.', 'error');
+      setLoginStatus((e && e.message && !/fetch/i.test(e.message)) ? e.message : NO_SERVER_MESSAGE, 'error');
       return;
     }
+    body = '';
     if (my !== pollToken) return;
     loginId = data.loginId || '';
     if (!loginId) {
@@ -259,7 +329,18 @@
       setLoginStatus('תשובה לא צפויה מהשרת. נסו שוב.', 'error');
       return;
     }
-    setLoginStatus('החלון נפתח. משלימים את ההתחברות בדפדפן, כולל אימות דו־שלבי אם צריך.');
+    if (data.mode === 'agent') {
+      // Optional fallback: the local connector signs in on the student's computer.
+      loginMode = 'agent';
+      setAgentCommand(data);
+      loginUi = 'agent';
+      applyLoginUi();
+      setLoginStatus('כדי להתחבר, הריצו את הפקודה שמופיעה כאן במחשב שלכם.');
+    } else {
+      loginMode = 'browser';
+      setLoginUi('pending');
+      setLoginStatus('מתחבר לחשבון הטכניוני... אם יידרש אימות דו־שלבי, המספר יופיע כאן.');
+    }
     pollLogin(my);
   }
 
@@ -281,7 +362,22 @@
         return;
       }
       if (data.state === 'pending') {
-        pollTimer = setTimeout(() => pollLogin(my), 1200);
+        pollTimer = setTimeout(() => pollLogin(my), 1000);
+        return;
+      }
+      if (data.state === 'mfa') {
+        const code = String(data.mfaNumber || '').trim();
+        if (code) {
+          setMfaNumber(code);
+          if (loginUi !== 'mfa') {
+            loginUi = 'mfa';
+            applyLoginUi();
+          }
+          setLoginStatus('אשרו את ההתחברות בטלפון ובחרו את המספר שמופיע כאן.');
+        } else {
+          setLoginStatus('ממתין לאימות דו־שלבי בטלפון...');
+        }
+        pollTimer = setTimeout(() => pollLogin(my), 900);
         return;
       }
       loginId = '';
@@ -294,7 +390,7 @@
       netFails++;
       if (netFails >= 4) {
         setLoginUi('idle');
-        setLoginStatus('אין חיבור לשרת SuperSap. בדקו שהוא פועל ונסו שוב.', 'error');
+        setLoginStatus(NO_SERVER_MESSAGE, 'error');
         return;
       }
       pollTimer = setTimeout(() => pollLogin(my), 1500);
@@ -369,10 +465,11 @@
   async function logout() {
     stopPolling();
     try {
-      await fetch('/api/auth/logout', {
+      const r = await fetch('/api/auth/logout', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}',
       });
+      await r.text().catch(() => {});
     } catch { /* clear the view anyway */ }
     leaveApp('התנתקת מהחשבון. הסשן נמחק מהשרת.');
   }
@@ -381,8 +478,8 @@
     let networkError = false;
     try {
       const r = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+      const data = await r.json().catch(() => ({}));
       if (r.ok) {
-        const data = await r.json().catch(() => ({}));
         enterApp(data.user);
         return;
       }
@@ -411,8 +508,29 @@
 
   function bind() {
     const on = (id, fn, ev = 'click') => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-    on('login-btn', startLogin);
+    const loginForm = $('login-form');
+    if (loginForm) loginForm.addEventListener('submit', (e) => { e.preventDefault(); startLogin(); });
+    on('login-agent-btn', () => startLogin({ agent: true }));
     on('login-cancel', cancelLogin);
+    on('agent-copy', async () => {
+      const cmd = $('agent-cmd'); const btn = $('agent-copy');
+      if (!cmd || !btn) return;
+      const text = cmd.textContent || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'הפקודה הועתקה';
+      } catch {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(cmd);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          btn.textContent = 'סמנו והעתיקו (Ctrl+C)';
+        } catch { btn.textContent = 'אפשר לסמן ולהעתיק את הפקודה'; }
+      }
+      setTimeout(() => { btn.textContent = 'העתקת הפקודה'; }, 2500);
+    });
     on('theme', nextTheme);
     on('login-theme', nextTheme);
     on('brand', () => navigate('today'));
@@ -474,6 +592,7 @@
     SS.navigate = navigate;
     SS.onAuthLost = onAuthLost;
     setLoginUi('idle');
+    loadAuthConfig();
     setInterval(tickRefresh, 30000);
     restore();
   }
