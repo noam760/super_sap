@@ -140,7 +140,7 @@ test('login flow: pending → ready, httpOnly cookie, /api/auth/me with cookie o
   assert.ok(cookie, 'sap_token cookie is set');
   assert.equal(cookie.value, ready.token);
   assert.match(cookie.raw, /HttpOnly/i);
-  assert.match(cookie.raw, /SameSite=Lax/i);
+  assert.match(cookie.raw, /SameSite=Strict/i);
   assert.match(cookie.raw, /Path=\//i);
   assert.match(cookie.raw, /Max-Age=60(;|$)/i);
 
@@ -520,7 +520,7 @@ test('malformed JSON bodies are rejected with 400', async (t) => {
   assert.deepEqual(await r.json(), { error: 'JSON לא תקין' });
 });
 
-test('the web version is served at / and the original interface at /classic/', async (t) => {
+test('the site is served at / and the original interface at /classic/', async (t) => {
   const ctx = await boot(t);
   const page = async (path) => { const r = await fetch(ctx.base + path); return { r, body: await r.text() }; };
   assert.match((await page('/')).body, /<script src="site\.js">/);
@@ -528,10 +528,6 @@ test('the web version is served at / and the original interface at /classic/', a
   const bundle = await page('/supersap.js');
   assert.equal(bundle.r.status, 200);
   assert.match(bundle.body, /^\/\/ SuperSap \d+\.\d+\.\d+\./);
-  // The portal imports the viewer from here: another origin, as a module.
-  const pdf = await page('/pdf/pdf.min.mjs');
-  assert.match(pdf.r.headers.get('content-type'), /javascript/);
-  assert.equal(pdf.r.headers.get('access-control-allow-origin'), '*');
-  assert.equal((await page('/api/nope')).r.status, 404);
-  assert.equal((await page('/api/health')).r.headers.get('access-control-allow-origin'), null);
+  assert.ok(!bundle.body.includes('location.href = PORTAL; return;'), 'it runs in this site');
+  assert.match((await page('/pdf/pdf.min.mjs')).r.headers.get('content-type'), /javascript/);
 });

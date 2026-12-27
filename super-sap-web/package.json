@@ -4,11 +4,13 @@
   "description": "Reverse proxy + modern web UI for the Technion SAP portal",
   "main": "server.js",
   "scripts": {
+    "postinstall": "node scripts/install-browser.js",
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "test:watch": "node --test --watch \"test/*.test.js\"",
-    "test:ui": "node scripts/ui-check.js"
+    "test:ui": "node scripts/ui-check.js",
+    "test:signin": "node scripts/signin-check.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.6",

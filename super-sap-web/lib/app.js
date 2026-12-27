@@ -4,6 +4,8 @@ const path = require('path');
 const { createAuthManager } = require('./auth');
 const { createSapClient } = require('./sap-client');
 const programmes = require('./programmes');
+const { randomToken } = require('./crypto');
+const { createSapProxy } = require('./sap-proxy');
 
 const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000;
 const RAW_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'MERGE']);
@@ -18,15 +20,16 @@ function createApp({
   publicDir = path.join(__dirname, '..', 'public'),
   siteDir = path.join(__dirname, '..', 'site'),
   sapClientFactory = createSapClient,
+  maxLogins = login?.remote ? 1 : Infinity, // each one is a whole browser in the server's memory
 } = {}) {
   if (typeof login !== 'function') throw new Error('createApp requires a login function');
 
   const app = express();
-  const auth = createAuthManager({ secret, login, ttlMs, now });
+  const auth = createAuthManager({ secret, login, ttlMs, now, maxLogins });
 
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // https ends before this server
   app.use(cookieParser());
-  app.use(express.json({ limit: '2mb' }));
   // Security headers for the site itself (the SAP proxy responses are passed through separately).
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -47,6 +50,8 @@ function createApp({
     req.session = auth.validate(req.token);
     next();
   });
+  app.use((req, res, next) => sapProxy(req, res, next)); // before the bodies are read: they go on as they are
+  app.use(express.json({ limit: '2mb' }));
 
   function requireAuth(req, res, next) {
     if (!req.session) {
@@ -69,27 +74,57 @@ function createApp({
     return session.client;
   }
 
+  const sapProxy = createSapProxy({ sapOrigin, clientFor, now, expire: (req) => { if (req.token) auth.logout(req.token); } });
+  const cookie = (req, more) => ({ httpOnly: true, sameSite: 'strict', secure: req.secure, path: '/', ...more });
+  const owns = (req, id) => !login.remote || auth.ownsLogin(id, req.cookies?.sap_login);
+
   /* ------------------------------ auth ------------------------------ */
   app.get('/api/health', (req, res) => res.json({ ok: true }));
 
   app.post('/api/auth/login/start', (req, res) => {
-    const loginId = auth.startLogin();
-    res.json({ loginId });
+    const key = randomToken();
+    const loginId = auth.startLogin({ key, size: req.body?.size });
+    if (!loginId) return res.status(503).json({ error: 'מישהו אחר מתחבר ממש עכשיו. אפשר לנסות שוב בעוד דקה.', busy: true });
+    res.cookie('sap_login', key, cookie(req));
+    res.json({ loginId, remote: !!login.remote });
   });
 
   app.get('/api/auth/login/status', (req, res) => {
     const loginId = String(req.query.loginId || '');
     if (!loginId) return res.status(400).json({ error: 'חסר מזהה התחברות' });
+    if (!owns(req, loginId)) return res.json({ state: 'unknown' });
     const status = auth.getLoginStatus(loginId);
     if (status.state === 'ready') {
-      res.cookie('sap_token', status.token, { httpOnly: true, sameSite: 'lax', maxAge: ttlMs, path: '/' });
+      res.cookie('sap_token', status.token, cookie(req, { maxAge: ttlMs }));
+      if (login.remote) delete status.token; // the cookie is enough
     }
     res.json(status);
   });
 
   app.post('/api/auth/login/cancel', (req, res) => {
     const loginId = String(req.body?.loginId || '');
-    res.json({ ok: auth.cancelLogin(loginId) });
+    res.json({ ok: owns(req, loginId) && auth.cancelLogin(loginId) });
+  });
+
+  // The sign-in page of the Technion, as pictures from the browser that runs here.
+  app.get('/api/auth/login/view', (req, res) => {
+    const loginId = String(req.query.loginId || ''), view = owns(req, loginId) && auth.viewOf(loginId);
+    if (!view) return res.status(404).json({ error: 'לא נמצא' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
+    const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    let late = null; // a slow connection gets the newest picture and not all of them
+    send('size', view.size);
+    const stop = view.watch((event, data) => { if (event === 'frame' && res.writableNeedDrain) late = data; else send(event, data); });
+    res.on('drain', () => { if (late) { const newest = late; late = null; send('frame', newest); } });
+    const beat = setInterval(() => res.write(': \n\n'), 15e3);
+    res.on('close', () => { clearInterval(beat); stop(); });
+  });
+
+  app.post('/api/auth/login/input', async (req, res) => {
+    const loginId = String(req.body?.loginId || ''), view = owns(req, loginId) && auth.viewOf(loginId);
+    if (!view || !Array.isArray(req.body.events)) return res.status(404).json({ error: 'לא נמצא' });
+    await view.input(req.body.events);
+    res.json({ ok: true });
   });
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
@@ -199,12 +234,11 @@ function createApp({
   app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
 
   // The original interface, which reads SAP through this server.
+  // It opens the sign-in in a window of this computer. On a server the site's own page does that.
+  app.get('/classic/', (req, res, next) => (login.remote && !req.session ? res.redirect('/') : next()));
   app.use('/classic', express.static(publicDir));
-  // The web version of the SuperSap extension (a build, see README). Its bookmark runs
-  // inside the SAP portal, so the PDF viewer is imported from another origin and needs CORS.
-  app.use(express.static(siteDir, {
-    setHeaders: (res) => res.setHeader('Access-Control-Allow-Origin', '*'),
-  }));
+  // The site: signing in, and the whole SuperSap extension (supersap.js is a build, see README).
+  app.use(express.static(siteDir));
 
   app.use((err, req, res, next) => {
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON לא תקין' });

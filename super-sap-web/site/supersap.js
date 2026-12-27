@@ -9,7 +9,7 @@ const PLEX = {"hebrew":{"400":"d09GMgABAAAAABPgABEAAAAANzwAABOCAAEAAAAAAAAAAAAAA
 // tools/build-web.js puts the files of the extension after it, inside one function, so that
 // `chrome` here is seen by them only and never by SAP's own code.
 const PORTAL = 'https://portalex.technion.ac.il/';
-const SITE = /^https:/.test(document.currentScript?.src) ? new URL('.', document.currentScript.src).href : ''; // '' when it was opened from a file (tools/file-bookmark.txt)
+const SITE = new URL('/', location.href).href; // '' when it was opened from a file (tools/file-bookmark.txt)
 if (globalThis.SuperSapWeb) return globalThis.SuperSapWeb.show?.(); // the bookmark was pressed again
 if (document.getElementById('supersap-host')) return alert('SuperSap כבר מותקן כאן כתוסף, ולכן אין צורך בסימנייה. פותחים אותו מהכפתור SuperSap שבדף.');
 let viewer = null;
@@ -37,7 +37,7 @@ globalThis.SuperSapWeb = {
     } finally { work.destroy(); }
   },
   site: SITE, show: null, font: bytes(FONT), plex: Object.fromEntries(Object.entries(PLEX).map(([script, all]) => [script, Object.fromEntries(Object.entries(all).map(([weight, text]) => [weight, bytes(text)]))])),
-  login() { alert('קודם מתחברים לפורטל, ואז מפעילים שוב את הסימנייה של SuperSap.'); },
+  login() { location.reload(); },
   // The extension runs frames.js in every frame by itself. Here it is brought in.
   enter(w, all = !!w && nameOf(w).startsWith('supersap-app:')) {
     try { if (w && !w.SuperSapLinks && w.document?.documentElement) { const s = w.document.createElement('script'); s.textContent = FRAMES; w.document.documentElement.append(s); s.remove(); } } catch { /* another site */ }
@@ -88,7 +88,7 @@ const background = {
 };
 const chrome = {
   storage,
-  runtime: { id: 'web', getURL: () => URL.createObjectURL(new Blob([CSS_TEXT], { type: 'text/css' })), onMessage: { addListener() {} },
+  runtime: { id: 'web', getURL: (file) => (file.startsWith('fonts/') ? `/${file}` : URL.createObjectURL(new Blob([CSS_TEXT], { type: 'text/css' }))), onMessage: { addListener() {} },
     sendMessage: (m) => new Promise((done) => { for (const f of services) f(m, {}, done); }) },
 };
 
@@ -172,7 +172,7 @@ const page = { storage: { local: { get: async () => ({}), set: async () => {} } 
 copyCourses(ask);
 return;
 }
-if (location.origin + '/' !== PORTAL) { location.href = PORTAL; return; }
+
 if (!document.querySelector('meta[name=viewport]')) { const m = document.createElement('meta'); m.name = 'viewport'; m.content = 'width=device-width, initial-scale=1'; document.head.append(m); }
 (function (chrome) {
 // Toolbar button: toggle the overlay in the current tab.
@@ -5628,7 +5628,7 @@ globalThis.SuperSapCalendar = (() => {
   function trouble(text) {
     if (!ui?.alert || ui.alert.dataset.text === text) return;
     ui.alert.dataset.text = text;
-    ui.alert.replaceChildren(h('span', {}, text, web ? ' אחרי הרענון מפעילים שוב את הסימנייה.' : ''), h('button', { className: 'pill', onclick: () => location.reload() }, 'רענון הדף'));
+    ui.alert.replaceChildren(h('span', {}, text), h('button', { className: 'pill', onclick: () => location.reload() }, 'רענון הדף'));
     ui.alert.hidden = false;
   }
   const icon = (d, box = '0 0 24 24') => {
@@ -5958,7 +5958,7 @@ globalThis.SuperSapCalendar = (() => {
   }
 
   // ---- export to a calendar: a file for the student, nothing is sent ----
-  const calendar = SuperSapCalendar, exportable = chrome.runtime.id !== 'web'; // not on the phone for now
+  const calendar = SuperSapCalendar, exportable = true; // not on the phone for now
   function toCalendar(title, text, name, collect, range) {
     const box = ui.dialog, status = h('div', { 'aria-live': 'polite' });
     const field = (label, value) => { const input = h('input', { type: 'date', value, required: true }); return [h('label', { className: 'field' }, label, input), input]; };
@@ -6508,11 +6508,11 @@ globalThis.SuperSapCalendar = (() => {
   const HANDS = { he: ['OH Yael Leibushor', 'OHYaelLeibushor2.0-Regular'], ar: ['Playpen Sans Arabic', 'PlaypenSansArabic-Regular'], ru: ['Caveat', 'Caveat-Cyrillic'], fr: ['Playwrite FR Moderne', 'PlaywriteFRModerne-Regular'] };
   const written = new Set();
   async function handwriting(lang = 'he') {
-    if (!HANDS[lang] || written.has(lang) || (web && lang !== 'he')) return;
+    if (!HANDS[lang] || written.has(lang) || false) return;
     written.add(lang);
     const [family, file] = HANDS[lang];
     try {
-      const bytes = web ? web.font : await (await fetch(chrome.runtime.getURL(`fonts/${file}.woff2`))).arrayBuffer();
+      const bytes = web && lang === 'he' ? web.font : await (await fetch(chrome.runtime.getURL(`fonts/${file}.woff2`))).arrayBuffer();
       document.fonts.add(await new FontFace(family, bytes).load());
     } catch { /* the greeting stays in the regular font */ }
   }
@@ -6520,11 +6520,11 @@ globalThis.SuperSapCalendar = (() => {
   // The text itself: IBM Plex Sans, drawn for Hebrew, Latin, Arabic and Cyrillic together. Each script is brought when it is needed.
   const PLEX = { hebrew: 'U+0590-05FF,U+20AA,U+FB1D-FB4F', latin: 'U+0000-02FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212', arabic: 'U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC', cyrillic: 'U+0400-04FF,U+2116' };
   async function plex(script) {
-    if (written.has(script) || (web && !web.plex[script])) return;
+    if (written.has(script) || false) return;
     written.add(script);
     await Promise.all(['400', '600'].map(async (weight) => {
       try {
-        const bytes = web ? web.plex[script][weight] : await (await fetch(chrome.runtime.getURL(`fonts/Plex-${script}-${weight}.woff2`))).arrayBuffer();
+        const bytes = web && web.plex[script] ? web.plex[script][weight] : await (await fetch(chrome.runtime.getURL(`fonts/Plex-${script}-${weight}.woff2`))).arrayBuffer();
         document.fonts.add(await new FontFace('SuperSap Plex', bytes, { weight, unicodeRange: PLEX[script] }).load());
       } catch { /* the font of the system */ }
     }));
@@ -7085,7 +7085,7 @@ globalThis.SuperSapCalendar = (() => {
   function more() {
     const item = (name, d, onclick) => h('button', { className: 'entry', onclick }, icon(d), h('span', {}, name));
     return mobile.more([
-      web ? item('שמירה למכשיר', SAVE, keep) : '',
+      
       item('התאמה אישית', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', () => go('customize')),
       item(`מראה: ${THEMES[prefs.theme][0].replace('המחשב', 'המכשיר')}`, THEMES.dark[1], () => { nextTheme(); render(); }),
       h('label', { className: 'entry' }, icon(GLOBE), h('span', {}, 'שפה'), languages()),
@@ -7483,7 +7483,7 @@ globalThis.SuperSapCalendar = (() => {
         h('button', { className: 'brand', dir: 'ltr', title: 'לעמוד הראשי', onclick: () => go('today') }, logo(), 'SuperSap'), // in the middle of the bar
         h('div', { className: 'side' }, ui.logoff, h('button', { className: 'pill soft-fill', onclick: hide, title: 'Esc' }, 'ל-SAP הרגיל')), ui.meters, ui.arrange),
       h('div', { className: 'layout' },
-        h('aside', {}, ui.nav, h('label', { hidden: !!web }, ui.auto, 'לפתוח אחרי התחברות'), web ? h('button', { className: 'entry', onclick: keep }, icon(SAVE), h('span', {}, 'שמירה למכשיר')) : ''),
+        h('aside', {}, ui.nav, h('label', { hidden: !!web }, ui.auto, 'לפתוח אחרי התחברות'), ''),
         h('main', {}, h('div', { className: 'row' }, ui.back, ui.title, ui.fresh, ui.extra, ui.sem), ui.find, ui.main, ui.frames)), ui.tabs, ui.dialog, ui.undo, ui.alert);
     ui.panel.addEventListener('pointerdown', () => { pressed = true; }, true);
     const released = () => setTimeout(() => { pressed = false; if (waiting) { waiting = false; soft(); } }); // after the click itself

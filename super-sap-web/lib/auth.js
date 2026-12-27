@@ -2,7 +2,7 @@ const { randomToken, encrypt, decrypt } = require('./crypto');
 
 // Keeps pending browser logins and issued opaque tokens mapped (in memory) to
 // encrypted SAP session cookies. Student passwords never reach this layer.
-function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = () => Date.now() }) {
+function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = () => Date.now(), maxLogins = Infinity }) {
   const sessions = new Map(); // token -> { token, cookiesEnc, cookies, user, expiresAt, cache, client }
   const logins = new Map(); // loginId -> { state, token, user, error, createdAt, controller }
 
@@ -13,13 +13,15 @@ function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = (
     }
   }
 
-  function startLogin() {
+  // key: known only to the browser that started, so that nobody else can see or finish its sign-in.
+  function startLogin({ size, key = '' } = {}) {
     gc();
+    if ([...logins.values()].filter((e) => e.busy).length >= maxLogins) return null;
     const loginId = randomToken();
-    const entry = { state: 'pending', createdAt: now(), controller: new AbortController() };
+    const entry = { state: 'pending', createdAt: now(), controller: new AbortController(), key, view: null, busy: true };
     logins.set(loginId, entry);
     Promise.resolve()
-      .then(() => login({ signal: entry.controller.signal }))
+      .then(() => login({ signal: entry.controller.signal, size, onView: (view) => { entry.view = view; } }))
       .then(({ cookies, user }) => {
         if (entry.state === 'cancelled') return;
         if (!cookies) throw new Error('לא התקבלו עוגיות סשן מהטכניון');
@@ -41,7 +43,8 @@ function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = (
         if (entry.state === 'cancelled') return;
         entry.state = err && err.code === 'CANCELLED' ? 'cancelled' : 'error';
         entry.error = (err && err.message) || 'ההתחברות נכשלה';
-      });
+      })
+      .finally(() => { entry.busy = false; entry.view = null; });
     return loginId;
   }
 
@@ -52,6 +55,9 @@ function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = (
     if (e.state === 'error') return { state: 'error', error: e.error };
     return { state: e.state };
   }
+
+  const ownsLogin = (loginId, key) => !!key && logins.get(loginId)?.key === key;
+  const viewOf = (loginId) => logins.get(loginId)?.view || null;
 
   function cancelLogin(loginId) {
     const e = logins.get(loginId);
@@ -99,7 +105,7 @@ function createAuthManager({ secret, login, ttlMs = 12 * 60 * 60 * 1000, now = (
 
   function count() { return sessions.size; }
 
-  return { startLogin, getLoginStatus, cancelLogin, validate, updateCookies, logout, count };
+  return { startLogin, getLoginStatus, cancelLogin, ownsLogin, viewOf, validate, updateCookies, logout, count };
 }
 
 module.exports = { createAuthManager };

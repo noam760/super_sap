@@ -4,6 +4,7 @@
 // launchpad create the SAP back-end session, then capture only the session cookies.
 // The password never passes through our server.
 const { chromium } = require('playwright-core');
+const { createView, viewport } = require('./remote-view');
 
 const DEFAULT_POLL_MS = 1500;
 const WAKE_EVERY_MS = 8000;     // re-try booting the launchpad at most this often
@@ -22,8 +23,10 @@ function withTimeout(promise, ms, fallback) {
 }
 
 async function defaultLaunch(options) {
+  if (process.env.LOGIN_BROWSER_PATH) return chromium.launch({ ...options, executablePath: process.env.LOGIN_BROWSER_PATH });
   let lastErr;
-  for (const channel of ['chrome', 'msedge', undefined]) {
+  // On a server only the browser that came with playwright-core is there (scripts/install-browser.js).
+  for (const channel of options.headless ? [undefined, 'chrome', 'msedge'] : ['chrome', 'msedge', undefined]) {
     try {
       return await chromium.launch({ ...options, ...(channel ? { channel } : {}) });
     } catch (e) { lastErr = e; }
@@ -156,19 +159,29 @@ function createBrowserLogin({
   headless = false,
   launchImpl = defaultLaunch,
   log = () => {},
+  remote = false,          // shown inside the site and not in a window of this computer
+  isAllowed,               // which addresses the remote browser may open (tests)
+  aloneMs = 30 * 1000,     // the student closed the page: the browser is not kept for nobody
 }) {
   const LAUNCHPAD = `${sapOrigin}/sap/bc/ui5_ui5/ui2/ushell/shells/abap/FioriLaunchpad.html?sap-client=700&sap-language=HE`;
   const START_UP = `${sapOrigin}/sap/bc/ui2/start_up?sap-client=700&sap-language=HE`;
   const note = (msg) => { try { log(msg); } catch { /* logging must never break login */ } };
 
-  return async function login({ signal } = {}) {
+  const login = async function login({ signal, size, onView } = {}) {
     note('[login] opening sign-in window');
-    const browser = await launchImpl({ headless });
+    const browser = await launchImpl(remote ? { headless: true, args: ['--disable-dev-shm-usage', '--disable-gpu'] } : { headless });
+    let view = null;
     let closedByUser = false;
     browser.on('disconnected', () => { closedByUser = true; });
     try {
-      const context = await browser.newContext({ locale: 'he-IL', viewport: { width: 1180, height: 820 } });
+      const seen = remote ? viewport(size) : { width: 1180, height: 820 };
+      const context = await browser.newContext({ locale: 'he-IL', viewport: seen, ...(remote && { serviceWorkers: 'block', acceptDownloads: false, deviceScaleFactor: seen.width < 600 ? 2 : 1 }) });
       const page = await context.newPage();
+      if (remote) {
+        view = createView({ context, size: seen, isAllowed, note });
+        await view.start(page);
+        onView?.(view);
+      }
       await page.goto(loginUrl, { waitUntil: 'domcontentloaded' }).catch((e) => note(`[login] portal navigation: ${String((e && e.message) || e).split('\n')[0]}`));
       if (typeof page.bringToFront === 'function') await page.bringToFront().catch(() => {});
 
@@ -203,6 +216,7 @@ function createBrowserLogin({
 
       while (Date.now() - started < timeoutMs) {
         if (signal?.aborted) throw Object.assign(new Error('ההתחברות בוטלה'), { code: 'CANCELLED' });
+        if (view && view.alone() > aloneMs) throw Object.assign(new Error('ההתחברות בוטלה'), { code: 'CANCELLED' });
         if (closedByUser) throw new Error('חלון ההתחברות נסגר לפני שההתחברות הושלמה');
 
         const open = currentPages();
@@ -264,7 +278,7 @@ function createBrowserLogin({
       }
 
       const cookies = await captureCookies(context, sapOrigin);
-      note(`[login] signed in as ${user.username || '(no username)'}; cookies: ${cookies.map((c) => c.name).join(', ') || 'none'}`);
+      note(`[login] signed in; cookies: ${cookies.map((c) => c.name).join(', ') || 'none'}`);
       const header = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
       if (!header) throw new Error('לא התקבלו עוגיות סשן מהטכניון');
       return { cookies: header, user };
@@ -272,9 +286,12 @@ function createBrowserLogin({
       note(`[login] failed: ${(err && err.message) || err}`);
       throw err;
     } finally {
+      view?.close();
       await browser.close().catch(() => {});
     }
   };
+  login.remote = remote;
+  return login;
 }
 
 module.exports = { createBrowserLogin };
