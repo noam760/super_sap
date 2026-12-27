@@ -88,17 +88,17 @@ test('health, security headers, static frontend and API 404', async (t) => {
   assert.equal(health.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.equal(health.headers.get('x-powered-by'), null);
 
-  const page = await fetch(`${ctx.base}/`);
+  const page = await fetch(`${ctx.base}/classic/`);
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /<html lang="he" dir="rtl">/);
   assert.match(html, /SuperSap/);
   for (const script of ['js/core.js', 'js/screens.js', 'js/views.js', 'js/app.js']) assert.ok(html.includes(`src="${script}"`), script);
 
-  const css = await fetch(`${ctx.base}/overlay.css`);
+  const css = await fetch(`${ctx.base}/classic/overlay.css`);
   assert.equal(css.status, 200);
   assert.match(css.headers.get('content-type'), /text\/css/);
-  const font = await fetch(`${ctx.base}/fonts/OHYaelLeibushor2.0-Regular.woff2`);
+  const font = await fetch(`${ctx.base}/classic/fonts/OHYaelLeibushor2.0-Regular.woff2`);
   assert.equal(font.status, 200);
 
   const missing = await fetch(`${ctx.base}/api/nope`);
@@ -518,4 +518,20 @@ test('malformed JSON bodies are rejected with 400', async (t) => {
   });
   assert.equal(r.status, 400);
   assert.deepEqual(await r.json(), { error: 'JSON לא תקין' });
+});
+
+test('the web version is served at / and the original interface at /classic/', async (t) => {
+  const ctx = await boot(t);
+  const page = async (path) => { const r = await fetch(ctx.base + path); return { r, body: await r.text() }; };
+  assert.match((await page('/')).body, /<script src="site\.js">/);
+  assert.match((await page('/classic/')).body, /js\/core\.js/);
+  const bundle = await page('/supersap.js');
+  assert.equal(bundle.r.status, 200);
+  assert.match(bundle.body, /^\/\/ SuperSap \d+\.\d+\.\d+\./);
+  // The portal imports the viewer from here: another origin, as a module.
+  const pdf = await page('/pdf/pdf.min.mjs');
+  assert.match(pdf.r.headers.get('content-type'), /javascript/);
+  assert.equal(pdf.r.headers.get('access-control-allow-origin'), '*');
+  assert.equal((await page('/api/nope')).r.status, 404);
+  assert.equal((await page('/api/health')).r.headers.get('access-control-allow-origin'), null);
 });

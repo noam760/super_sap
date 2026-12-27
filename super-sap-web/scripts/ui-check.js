@@ -325,7 +325,7 @@ async function main() {
   };
 
   try {
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}/classic/`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#login-view:not([hidden])');
     await wait(300);
     await snap('login-light');

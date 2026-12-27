@@ -16,6 +16,7 @@ function createApp({
   now = () => Date.now(),
   fetchImpl = fetch,
   publicDir = path.join(__dirname, '..', 'public'),
+  siteDir = path.join(__dirname, '..', 'site'),
   sapClientFactory = createSapClient,
 } = {}) {
   if (typeof login !== 'function') throw new Error('createApp requires a login function');
@@ -197,7 +198,13 @@ function createApp({
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
 
-  app.use(express.static(publicDir));
+  // The original interface, which reads SAP through this server.
+  app.use('/classic', express.static(publicDir));
+  // The web version of the SuperSap extension (a build, see README). Its bookmark runs
+  // inside the SAP portal, so the PDF viewer is imported from another origin and needs CORS.
+  app.use(express.static(siteDir, {
+    setHeaders: (res) => res.setHeader('Access-Control-Allow-Origin', '*'),
+  }));
 
   app.use((err, req, res, next) => {
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON לא תקין' });
