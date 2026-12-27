@@ -334,7 +334,7 @@ async function main() {
   };
 
   try {
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}/classic/`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#login-view:not([hidden])');
     await page.waitForSelector('#login-form:not([hidden])');
     await wait(300);
@@ -513,7 +513,7 @@ async function main() {
     await once(agentServer, 'listening');
     try {
       const agentBase = `http://127.0.0.1:${agentServer.address().port}`;
-      await page.goto(agentBase, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${agentBase}/classic/`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#login-view:not([hidden])');
       await page.waitForSelector('#login-agent-start:not([hidden])', { timeout: 10000 });
       if (await page.isVisible('#login-form')) throw new Error('password form should be hidden in agent mode');
@@ -540,6 +540,7 @@ async function main() {
       await settle();
       await snap('login-agent-connected');
     } finally {
+      agentServer.closeAllConnections?.();
       await new Promise((resolve) => agentServer.close(resolve));
     }
 
@@ -562,6 +563,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await browser.close();
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
     console.log(errors.length ? `\nFAILED with ${errors.length} problem(s)` : `\nOK: ${shot} screenshots, no console errors`);
   }

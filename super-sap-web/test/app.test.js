@@ -88,17 +88,17 @@ test('health, security headers, static frontend and API 404', async (t) => {
   assert.equal(health.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.equal(health.headers.get('x-powered-by'), null);
 
-  const page = await fetch(`${ctx.base}/`);
+  const page = await fetch(`${ctx.base}/classic/`);
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /<html lang="he" dir="rtl">/);
   assert.match(html, /SuperSap/);
   for (const script of ['js/core.js', 'js/screens.js', 'js/views.js', 'js/app.js']) assert.ok(html.includes(`src="${script}"`), script);
 
-  const css = await fetch(`${ctx.base}/overlay.css`);
+  const css = await fetch(`${ctx.base}/classic/overlay.css`);
   assert.equal(css.status, 200);
   assert.match(css.headers.get('content-type'), /text\/css/);
-  const font = await fetch(`${ctx.base}/fonts/OHYaelLeibushor2.0-Regular.woff2`);
+  const font = await fetch(`${ctx.base}/classic/fonts/OHYaelLeibushor2.0-Regular.woff2`);
   assert.equal(font.status, 200);
 
   const missing = await fetch(`${ctx.base}/api/nope`);
@@ -141,7 +141,7 @@ test('login flow: pending → ready, httpOnly cookie, /api/auth/me with cookie o
   assert.ok(cookie, 'sap_token cookie is set');
   assert.equal(cookie.value, ready.token);
   assert.match(cookie.raw, /HttpOnly/i);
-  assert.match(cookie.raw, /SameSite=Lax/i);
+  assert.match(cookie.raw, /SameSite=Strict/i);
   assert.match(cookie.raw, /Path=\//i);
   assert.match(cookie.raw, /Max-Age=60(;|$)/i);
 
@@ -245,7 +245,7 @@ test('agent mode (Render): start returns a pairing code, the local connector ver
   assert.ok(cookie);
   assert.equal(cookie.value, ready.token);
   assert.match(cookie.raw, /HttpOnly/i);
-  assert.match(cookie.raw, /SameSite=Lax/i);
+  assert.match(cookie.raw, /SameSite=Strict/i);
   const me = await fetch(`${ctx.base}/api/auth/me`, { headers: authHeaders(ready.token) });
   assert.equal(me.status, 200);
   assert.deepEqual((await me.json()).user, USER);
@@ -346,7 +346,7 @@ test('password login API: transient email/password, MFA number relayed, cookie s
   const cookie = cookieFrom(readyRes);
   assert.ok(cookie && cookie.value === ready.token);
   assert.match(cookie.raw, /HttpOnly/i);
-  assert.match(cookie.raw, /SameSite=Lax/i);
+  assert.match(cookie.raw, /SameSite=Strict/i);
   const me = await fetch(`${ctx.base}/api/auth/me`, { headers: authHeaders(ready.token) });
   assert.equal(me.status, 200);
   assert.deepEqual((await me.json()).user, USER);
@@ -759,4 +759,16 @@ test('malformed JSON bodies are rejected with 400', async (t) => {
   });
   assert.equal(r.status, 400);
   assert.deepEqual(await r.json(), { error: 'JSON לא תקין' });
+});
+
+test('the site is served at / and the original interface at /classic/', async (t) => {
+  const ctx = await boot(t);
+  const page = async (path) => { const r = await fetch(ctx.base + path); return { r, body: await r.text() }; };
+  assert.match((await page('/')).body, /<script src="site\.js">/);
+  assert.match((await page('/classic/')).body, /js\/core\.js/);
+  const bundle = await page('/supersap.js');
+  assert.equal(bundle.r.status, 200);
+  assert.match(bundle.body, /^\/\/ SuperSap \d+\.\d+\.\d+\./);
+  assert.ok(!bundle.body.includes('location.href = PORTAL; return;'), 'it runs in this site');
+  assert.match((await page('/pdf/pdf.min.mjs')).r.headers.get('content-type'), /javascript/);
 });

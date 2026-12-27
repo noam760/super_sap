@@ -11,13 +11,16 @@ function createAuthManager({
   agentTtlMs = 15 * 60 * 1000,
   passwordTimeoutMs = 100_000,
   now = () => Date.now(),
+  maxLogins = Infinity,
 }) {
   const sessions = new Map(); // token -> { token, cookiesEnc, cookies, user, expiresAt, cache, client }
-  const logins = new Map(); // loginId -> { state, method, token, user, error, mfaNumber, createdAt, controller }
+  const logins = new Map(); // loginId -> { state, method, token, user, error, mfaNumber, key, view, busy, createdAt, controller }
   const agentCodes = new Map(); // one-time pairing code -> loginId
   const AGENT_EXPIRED = 'פג הזמן להשלמת ההתחברות מהמחשב. נסו שוב.';
   const BUSY = 'התחברות אחרת כבר מתבצעת כרגע. המתינו שתסתיים ונסו שוב.';
   let activePlaywright = null; // loginId of the single Chrome/Chromium login currently running
+
+  const busyCount = () => [...logins.values()].filter((e) => e.busy).length;
 
   function gc() {
     const nowMs = now();
@@ -52,17 +55,27 @@ function createAuthManager({
     return token;
   }
 
-  // Interactive browser login (the student types the credentials in the window).
-  // Only one Playwright login may run at a time.
-  function startLogin() {
+  // Interactive browser login (the student types the credentials in the window
+  // or in the remote sign-in view). Only one Playwright login may run at a time.
+  // key: known only to the browser that started, so that nobody else can see or
+  // finish its sign-in.
+  function startLogin({ size, key = '' } = {}) {
     gc();
     if (activePlaywright) return null;
+    if (busyCount() >= maxLogins) return null;
     const loginId = randomToken();
-    const entry = { state: 'pending', method: 'browser', createdAt: now(), controller: new AbortController() };
+    const entry = {
+      state: 'pending', method: 'browser', key, view: null, busy: true,
+      createdAt: now(), controller: new AbortController(),
+    };
     logins.set(loginId, entry);
     activePlaywright = loginId;
     Promise.resolve()
-      .then(() => login({ signal: entry.controller.signal }))
+      .then(() => login({
+        signal: entry.controller.signal,
+        size,
+        onView: (view) => { entry.view = view; },
+      }))
       .then(({ cookies, user }) => {
         if (entry.state === 'cancelled') return;
         entry.token = openSession(cookies, user);
@@ -74,22 +87,31 @@ function createAuthManager({
         entry.state = err && err.code === 'CANCELLED' ? 'cancelled' : 'error';
         entry.error = (err && err.message) || 'ההתחברות נכשלה';
       })
-      .finally(() => release(loginId));
+      .finally(() => {
+        entry.busy = false;
+        entry.view = null;
+        release(loginId);
+      });
     return loginId;
   }
 
   // Headless credential login: the password is handed straight to the login
   // function and never stored on the login entry or exposed by getLoginStatus.
   // Only one Playwright login may run at a time (mutex via activePlaywright).
-  function startPasswordLogin({ email, password } = {}) {
+  function startPasswordLogin({ email, password, key = '', size } = {}) {
     gc();
-    if (activePlaywright) return { ok: false, status: 429, busy: true, error: BUSY };
+    if (activePlaywright || busyCount() >= maxLogins) {
+      return { ok: false, status: 429, busy: true, error: BUSY };
+    }
     const mail = typeof email === 'string' ? email.trim() : '';
     const pwd = typeof password === 'string' ? password : '';
     if (!mail || !pwd) return { ok: false, status: 400, error: 'יש להזין כתובת מייל וסיסמה' };
 
     const loginId = randomToken();
-    const entry = { state: 'pending', method: 'password', createdAt: now(), controller: new AbortController() };
+    const entry = {
+      state: 'pending', method: 'password', key, view: null, busy: true, mfaNumber: '',
+      createdAt: now(), controller: new AbortController(),
+    };
     logins.set(loginId, entry);
     activePlaywright = loginId;
     const creds = { email: mail, password: pwd };
@@ -105,7 +127,9 @@ function createAuthManager({
           signal: entry.controller.signal,
           email: mailToUse,
           password: passToUse,
+          size,
           timeoutMs: passwordTimeoutMs,
+          onView: (view) => { entry.view = view; },
           onMfa: (number) => {
             if (entry.state !== 'pending' && entry.state !== 'mfa') return;
             const code = String(number == null ? '' : number).trim();
@@ -132,20 +156,23 @@ function createAuthManager({
         creds.email = '';
         creds.password = '';
         entry.mfaNumber = '';
+        entry.busy = false;
+        entry.view = null;
         release(loginId);
       });
     return { ok: true, loginId };
   }
 
-  // For servers without a visible desktop (e.g. Render): the site shows a one-time
-  // pairing code, a small connector on the student's own computer signs in with the
-  // local Chrome/Edge and posts only the captured SAP cookies back to the site.
-  function startAgentLogin() {
+  // For servers without a visible desktop (e.g. Render) or as an explicit
+  // fallback: the site shows a one-time pairing code, a small connector on the
+  // student's own computer signs in with the local Chrome/Edge and posts only
+  // the captured SAP cookies back to the site.
+  function startAgentLogin({ key = '' } = {}) {
     gc();
     const loginId = randomToken();
     const code = randomToken().slice(0, 24); // 96 bits, copy/paste friendly
     logins.set(loginId, {
-      state: 'pending', method: 'agent', code, createdAt: now(), expiresAt: now() + agentTtlMs,
+      state: 'pending', method: 'agent', code, key, createdAt: now(), expiresAt: now() + agentTtlMs,
     });
     agentCodes.set(code, loginId);
     return { loginId, code, expiresIn: agentTtlMs };
@@ -214,6 +241,9 @@ function createAuthManager({
     return { state: e.state };
   }
 
+  const ownsLogin = (loginId, key) => !!key && logins.get(loginId)?.key === key;
+  const viewOf = (loginId) => logins.get(loginId)?.view || null;
+
   function cancelLogin(loginId) {
     const e = logins.get(loginId);
     if (!e) return false;
@@ -264,7 +294,7 @@ function createAuthManager({
 
   return {
     startLogin, startPasswordLogin, startAgentLogin, verifyAgentCode, completeAgentLogin, failAgentLogin,
-    getLoginStatus, cancelLogin, validate, updateCookies, logout, count,
+    getLoginStatus, cancelLogin, ownsLogin, viewOf, validate, updateCookies, logout, count,
     isBusy: () => !!activePlaywright,
   };
 }

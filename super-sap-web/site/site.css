@@ -1,0 +1,31 @@
+:root { --page:#f5f6f7; --label:#15171c; --label-2:#575d68; --accent:#303d59; --accent-text:#303d59; --on:#fff; --cell:#fff; --fill:#f3f4f6; --line:#e4e6ea; --rail:#e4e6ea; --partly:#9aa6ba; --desk:#eceef1; --second:#eceef1; }
+@media (prefers-color-scheme:dark) { :root { --page:#121316; --label:#eceef2; --label-2:#a4a9b3; --accent:#dce3ef; --accent-text:#b9c8e0; --on:#15171c; --cell:#1a1c20; --fill:#22252a; --line:#2e3238; --rail:#30343b; --partly:#6d7c97; --desk:#2a2e34; --second:#2a2e34; } }
+@font-face { font-family:Plex; font-weight:400; font-display:swap; src:url(fonts/Plex-hebrew-400.woff2) format("woff2"); unicode-range:U+0590-05FF,U+20AA; }
+@font-face { font-family:Plex; font-weight:600; font-display:swap; src:url(fonts/Plex-hebrew-600.woff2) format("woff2"); unicode-range:U+0590-05FF,U+20AA; }
+@font-face { font-family:Plex; font-weight:400; font-display:swap; src:url(fonts/Plex-latin-400.woff2) format("woff2"); unicode-range:U+0000-02FF,U+2000-206F,U+20AC; }
+@font-face { font-family:Plex; font-weight:600; font-display:swap; src:url(fonts/Plex-latin-600.woff2) format("woff2"); unicode-range:U+0000-02FF,U+2000-206F,U+20AC; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--cell); color:var(--label); font:17px/1.5 Plex,-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",Arial,sans-serif; -webkit-text-size-adjust:100%; }
+main { max-width:640px; margin:0 auto; padding:max(20px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); }
+h1 { margin:0 0 4px; font-size:30px; line-height:1.2;  } h2 { margin:30px 0 8px; font-size:20px; } p { margin:0 0 12px; }
+.soft,small { color:var(--label-2); font-size:15px; } small { display:block; }
+button,a.button { display:inline-flex; align-items:center; justify-content:center; min-height:50px; padding:0 22px; border:0; border-radius:10px; background:var(--second); color:var(--accent-text); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+.primary { background:var(--accent) !important; color:var(--on) !important; } :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.buttons { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; } .buttons > * { flex:1 1 auto; }
+ul,ol { margin:0; padding:0; list-style:none; } a { color:var(--accent-text); }
+.notice { padding:12px 16px; border-radius:12px; background:var(--desk); }
+.rows li { padding:14px 0; border-top:1px solid var(--line); } .rows li:first-child { border:0; } .rows strong { display:block; font-weight:600; }
+/* signing in */
+.welcome { min-height:100dvh; max-width:460px; display:flex; flex-direction:column; justify-content:center; padding-block:32px; }
+.welcome img { border-radius:18px; margin-bottom:16px; } .welcome h1 { font-size:36px; } .about { font-size:18px; } .welcome .primary { min-height:56px; margin-top:8px; }
+.know { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); color:var(--label-2); font-size:15px; } .know h2 { margin:0 0 6px; font-size:16px; color:var(--label); } .know p { margin-bottom:8px; }
+.busy { background:var(--page); overflow-x:hidden; }
+.signing { max-width:1048px; padding:0 24px 24px; } .signing header { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:88px; }
+.signing header p { margin:0; font-weight:600; } .signing header bdi { display:block; min-height:1.5em; color:var(--label-2); font-size:14px; }
+.stage { position:relative; max-width:100%; min-height:300px; margin:0 auto; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.stage img { display:block; width:100%; height:auto; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.stage input { position:absolute; left:0; top:0; width:1px; height:1px; padding:0; border:0; opacity:0; font-size:16px; pointer-events:none; }
+.stage:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+@media (max-width:599px) { .signing { padding:0 0 16px; } .signing header { padding:0 16px; } .stage { border-inline:0; border-radius:0; } }
+/* under SuperSap */
+.under { max-width:none; height:100dvh; padding:0; display:flex; flex-direction:column; } .under header { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; } .sap { flex:1; display:flex; } .sap iframe { flex:1; border:0; background:#fff; }

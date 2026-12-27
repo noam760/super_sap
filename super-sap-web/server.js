@@ -1,6 +1,8 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
+// The browser that scripts/install-browser.js brought. Has to be set before playwright-core is loaded.
+if (fs.existsSync(path.join(path.dirname(require.resolve('playwright-core/package.json')), '.local-browsers'))) process.env.PLAYWRIGHT_BROWSERS_PATH = '0';
 const { createApp } = require('./lib/app');
 const { createBrowserLogin } = require('./lib/browser-login');
 
@@ -15,7 +17,7 @@ const loginLog = (msg) => {
 
 const PORT = Number(process.env.PORT) || 3000;
 const SAP_ORIGIN = (process.env.SAP_ORIGIN || 'https://portalex.technion.ac.il').replace(/\/+$/, '');
-const SESSION_SECRET = process.env.SESSION_SECRET || 'change-me-in-production';
+const SESSION_SECRET = process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex');
 const LOGIN_URL = process.env.LOGIN_URL || `${SAP_ORIGIN}/`;
 const TTL_HOURS = Number(process.env.TOKEN_TTL_HOURS) || 12;
 // Headless by default on Render / production; HEADLESS=true|false overrides it.
@@ -25,12 +27,17 @@ const headless = process.env.HEADLESS === 'true' ? true : process.env.HEADLESS =
 // LOGIN_MODE=agent is an optional fallback that uses the local connector (npm run connect).
 const LOGIN_MODE = String(process.env.LOGIN_MODE || 'browser').trim().toLowerCase() === 'agent'
   ? 'agent' : 'browser';
+// A window is only useful on the student's own computer. On a server the sign-in
+// is streamed into the site (remote view); LOGIN_WINDOW=true is local-only.
+const REMOTE = !/^(1|true|yes)$/i.test(process.env.LOGIN_WINDOW || '');
 
 if (!process.env.SESSION_SECRET || SESSION_SECRET === 'change-me-in-production') {
-  console.warn('[SuperSap] SESSION_SECRET is not configured. Set a long random value in .env.');
+  console.warn('[SuperSap] SESSION_SECRET is not configured; using a random per-process secret. Set a long random value in .env.');
 }
 
-const login = createBrowserLogin({ loginUrl: LOGIN_URL, sapOrigin: SAP_ORIGIN, headless, log: loginLog });
+const login = createBrowserLogin({
+  loginUrl: LOGIN_URL, sapOrigin: SAP_ORIGIN, headless, remote: REMOTE, log: loginLog,
+});
 
 const app = createApp({
   sapOrigin: SAP_ORIGIN,
@@ -39,6 +46,7 @@ const app = createApp({
   secret: SESSION_SECRET,
   login,
   ttlMs: TTL_HOURS * 60 * 60 * 1000,
+  ...(Number(process.env.LOGIN_MAX) > 0 && { maxLogins: Number(process.env.LOGIN_MAX) }),
   publicDir: path.join(__dirname, 'public'),
 });
 
@@ -49,8 +57,10 @@ if (require.main === module) {
     console.log(`זמן תוקף סשן: ${TTL_HOURS} שעות (מתחדש בשימוש)`);
     console.log(LOGIN_MODE === 'agent'
       ? 'מצב התחברות: סוכן מקומי (npm run connect) – השרת הזה לא מפעיל דפדפן'
-      : `מצב התחברות: דפדפן על המכונה של השרת (${headless ? 'headless' : 'עם חלון'})`);
+      : `מצב התחברות: דפדפן על המכונה של השרת (${REMOTE ? 'תצוגה מרוחקת באתר' : headless ? 'headless' : 'עם חלון'})`);
   });
+  // playwright-core takes over these signals once a browser was opened, and then the server would not stop.
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0)); // its browsers close on exit
   server.on('error', (err) => {
     console.error('לא ניתן להפעיל את השרת:', err.message);
     process.exit(1);
