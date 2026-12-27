@@ -1,0 +1,7 @@
+﻿node_modules/
+.env
+.ui-check/
+server.log
+server.err
+test-out.txt
+login.log

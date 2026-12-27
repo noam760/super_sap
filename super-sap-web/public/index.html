@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2a62c4">
+<title>SuperSap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230071ec'/%3E%3Ctext x='32' y='44' font-size='36' font-weight='800' text-anchor='middle' fill='white' font-family='Arial'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+
+<!-- מסך הכניסה: התחברות אמיתית דרך הטכניון (SAML / Microsoft) -->
+<div id="login-view" class="login-view" hidden>
+  <svg class="wall" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="lg0" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a0"/><stop offset="1" class="b0"/></linearGradient>
+      <linearGradient id="lg1" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a1"/><stop offset="1" class="b1"/></linearGradient>
+      <linearGradient id="lg2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a2"/><stop offset="1" class="b2"/></linearGradient>
+      <linearGradient id="lg3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a3"/><stop offset="1" class="b3"/></linearGradient>
+    </defs>
+    <path d="M0 0H1600V260C1250 120 1010 420 640 330S150 240 0 420Z" fill="url(#lg0)"/>
+    <path d="M0 420C150 240 270 240 640 330S1250 120 1600 260V520C1240 380 1000 700 620 590S160 520 0 690Z" fill="url(#lg1)"/>
+    <path d="M0 690C160 520 240 480 620 590S1240 380 1600 520V780C1300 650 1020 900 700 820S200 780 0 900Z" fill="url(#lg2)"/>
+    <path d="M0 900C200 780 380 740 700 820S1300 650 1600 780V1000H0Z" fill="url(#lg3)"/>
+  </svg>
+  <div class="login-card glass">
+    <div class="mark">
+      <div class="brand-lg">SuperSap</div>
+      <button class="pill theme" id="login-theme" type="button" aria-label="מראה"></button>
+    </div>
+    <h1>הסאפ של הטכניון, במקום אחד ובשפה שלנו</h1>
+    <p>הכניסה היא דרך החשבון הטכניוני ב־Microsoft (SAML), בדיוק כמו בפורטל. הסיסמה מוקלדת רק בעמוד ההתחברות של הטכניון ולא עוברת דרך השרת הזה.</p>
+    <div class="signin">
+      <button class="pill primary" id="login-btn" type="button">התחברות עם החשבון הטכניוני</button>
+      <button class="pill soft-fill" id="login-cancel" type="button" hidden>ביטול</button>
+    </div>
+    <p class="status" id="login-status" role="status" aria-live="polite"></p>
+    <ol class="steps" id="login-steps" hidden>
+      <li>ייפתח חלון דפדפן (Chrome או Edge) עם עמוד ההתחברות של הטכניון.</li>
+      <li>מתחברים עם החשבון הטכניוני ומאשרים אימות דו־שלבי אם צריך.</li>
+      <li>אחרי שההתחברות תסתיים החלון ייסגר לבד, והסשן יישמר מוצפן בשרת.</li>
+    </ol>
+    <div class="privacy">
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg>הסיסמה שלך לא נשמרת בשרת ולא עוברת דרכו. נשמרות רק עוגיות הסשן שקיבל הדפדפן מהטכניון, מוצפנות.</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>כל הבקשות לסאפ עוברות דרך פרוקסי מקומי שמדבר עם הפורטל בשמך.</span>
+    </div>
+  </div>
+</div>
+
+<!-- הממשק עצמו, במראה של תוסף SuperSap -->
+<div id="wrap" class="is-open" hidden>
+  <div class="panel" id="panel" role="dialog" aria-label="SuperSap" tabindex="-1" dir="rtl">
+    <svg class="wall" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wg0" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a0"/><stop offset="1" class="b0"/></linearGradient>
+        <linearGradient id="wg1" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a1"/><stop offset="1" class="b1"/></linearGradient>
+        <linearGradient id="wg2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a2"/><stop offset="1" class="b2"/></linearGradient>
+        <linearGradient id="wg3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="a3"/><stop offset="1" class="b3"/></linearGradient>
+      </defs>
+      <path d="M0 0H1600V260C1250 120 1010 420 640 330S150 240 0 420Z" fill="url(#wg0)"/>
+      <path d="M0 420C150 240 270 240 640 330S1250 120 1600 260V520C1240 380 1000 700 620 590S160 520 0 690Z" fill="url(#wg1)"/>
+      <path d="M0 690C160 520 240 480 620 590S1240 380 1600 520V780C1300 650 1020 900 700 820S200 780 0 900Z" fill="url(#wg2)"/>
+      <path d="M0 900C200 780 380 740 700 820S1300 650 1600 780V1000H0Z" fill="url(#wg3)"/>
+    </svg>
+
+    <header class="glass">
+      <button class="brand" id="brand" dir="ltr" title="לעמוד הראשי" type="button">SuperSap</button>
+      <button class="pill" id="logoff" type="button">התנתקות</button>
+      <button class="pill theme" id="theme" type="button" aria-label="מראה"></button>
+      <a class="pill soft-fill" id="to-sap" href="https://portalex.technion.ac.il/" target="_blank" rel="noopener noreferrer" title="פתיחה בלשונית חדשה">ל-SAP הרגיל</a>
+      <button class="meters" id="meters" type="button" title='הנק"ז שלי' aria-pressed="false"></button>
+    </header>
+
+    <div class="layout">
+      <aside class="glass">
+        <nav id="nav" aria-label="מסכים"></nav>
+      </aside>
+      <main>
+        <div class="row">
+          <h2 id="title"></h2>
+          <span class="fresh" id="fresh" hidden><span role="status"></span><button class="pill" id="renew" type="button" aria-label="רענון הנתונים מ-SAP" title="רענון הנתונים מ-SAP"></button></span>
+          <span class="extra" id="extra"></span>
+          <select id="sem" aria-label="סמסטר"></select>
+        </div>
+        <div class="find" id="find" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21"/></svg>
+          <input type="search" id="search" placeholder="חיפוש קורס לפי שם או מספר" aria-label="חיפוש קורס" autocomplete="off">
+        </div>
+        <div id="main"></div>
+      </main>
+    </div>
+
+    <dialog class="sheet" id="dialog"></dialog>
+    <div class="alert undo" id="undo" role="status" hidden></div>
+    <div class="alert" id="alert" role="alert" hidden></div>
+  </div>
+</div>
+
+<noscript>SuperSap Web דורש JavaScript.</noscript>
+<script src="js/core.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
