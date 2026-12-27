@@ -27,9 +27,16 @@ const headless = process.env.HEADLESS === 'true' ? true : process.env.HEADLESS =
 // LOGIN_MODE=agent is an optional fallback that uses the local connector (npm run connect).
 const LOGIN_MODE = String(process.env.LOGIN_MODE || 'browser').trim().toLowerCase() === 'agent'
   ? 'agent' : 'browser';
-// A window is only useful on the student's own computer. On a server the sign-in
-// is streamed into the site (remote view); LOGIN_WINDOW=true is local-only.
-const REMOTE = !/^(1|true|yes)$/i.test(process.env.LOGIN_WINDOW || '');
+// A window is only useful on the student's own computer. Locally the default is
+// the old interface (public/) with a local browser window; on Render / production
+// the sign-in is streamed into the site (remote view). LOGIN_WINDOW overrides the
+// default: true=local window, false=remote view.
+const LOGIN_WINDOW = String(process.env.LOGIN_WINDOW || '').trim().toLowerCase();
+const REMOTE = /^(1|true|yes)$/.test(LOGIN_WINDOW)
+  ? false
+  : /^(0|false|no)$/.test(LOGIN_WINDOW)
+    ? true
+    : isProd;
 
 if (!process.env.SESSION_SECRET || SESSION_SECRET === 'change-me-in-production') {
   console.warn('[SuperSap] SESSION_SECRET is not configured; using a random per-process secret. Set a long random value in .env.');

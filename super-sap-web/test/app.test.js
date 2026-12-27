@@ -761,14 +761,30 @@ test('malformed JSON bodies are rejected with 400', async (t) => {
   assert.deepEqual(await r.json(), { error: 'JSON לא תקין' });
 });
 
-test('the site is served at / and the original interface at /classic/', async (t) => {
+test('locally / serves the original interface, /site/ the new site and /classic/ the original interface', async (t) => {
   const ctx = await boot(t);
   const page = async (path) => { const r = await fetch(ctx.base + path); return { r, body: await r.text() }; };
-  assert.match((await page('/')).body, /<script src="site\.js">/);
+  assert.match((await page('/')).body, /js\/core\.js/);
   assert.match((await page('/classic/')).body, /js\/core\.js/);
+  assert.match((await page('/site/')).body, /<script src="site\.js">/);
   const bundle = await page('/supersap.js');
   assert.equal(bundle.r.status, 200);
   assert.match(bundle.body, /^\/\/ SuperSap \d+\.\d+\.\d+\./);
   assert.ok(!bundle.body.includes('location.href = PORTAL; return;'), 'it runs in this site');
+  assert.match((await page('/pdf/pdf.min.mjs')).r.headers.get('content-type'), /javascript/);
+  assert.equal((await page('/fonts/Plex-hebrew-400.woff2')).r.status, 200);
+});
+
+test('on a shared server (remote login) / serves the new site and /classic/ stays available', async (t) => {
+  const login = () => new Promise(() => {});
+  login.remote = true;
+  const ctx = await boot(t, { login });
+  const page = async (path) => { const r = await fetch(ctx.base + path); return { r, body: await r.text() }; };
+  assert.match((await page('/')).body, /<script src="site\.js">/);
+  assert.match((await page('/classic/')).body, /js\/core\.js/);
+  assert.match((await page('/site/')).body, /<script src="site\.js">/);
+  const bundle = await page('/supersap.js');
+  assert.equal(bundle.r.status, 200);
+  assert.match(bundle.body, /^\/\/ SuperSap \d+\.\d+\.\d+\./);
   assert.match((await page('/pdf/pdf.min.mjs')).r.headers.get('content-type'), /javascript/);
 });

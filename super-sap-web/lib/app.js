@@ -302,8 +302,13 @@ function createApp({
   // The original interface, which reads SAP through this server.
   // It keeps the transient email/password + MFA form working on a headless server too.
   app.use('/classic', express.static(publicDir));
-  // The site: signing in, and the whole SuperSap extension (supersap.js is a build, see README).
-  app.use(express.static(siteDir));
+  // The new site (sign-in view + SuperSap bundle) is always reachable at /site/.
+  app.use('/site', express.static(siteDir));
+  // Locally the root serves the original interface and the site stays at /site/;
+  // on a shared server (login.remote) the root serves the new site itself.
+  app.use(express.static(login.remote ? siteDir : publicDir));
+  // Locally the bundle at /site/ asks for its PDF/font files from the root (SITE = '/').
+  if (!login.remote) app.use(express.static(siteDir));
 
   app.use((err, req, res, next) => {
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON לא תקין' });
