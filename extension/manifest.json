@@ -1,0 +1,104 @@
+{
+  "manifest_version": 3,
+  "name": "SuperSap",
+  "version": "0.41.0",
+  "description": "קורסים, מערכת שעות, רישום, נק\"ז, מבחנים ובקשות מפורטל הסטודנטים של הטכניון, במקום אחד. תוסף עצמאי, לא של הטכניון.",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "פתיחה או סגירה של SuperSap"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://portalex.technion.ac.il/*"
+      ],
+      "js": [
+        "page-click.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://portalex.technion.ac.il/*"
+      ],
+      "js": [
+        "dress.js", "frames.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://portalex.technion.ac.il/*"
+      ],
+      "js": [
+        "words.js", "scan.js",
+        "sap.js",
+        "programmes.js", "actions.js",
+        "screens.js", "campus.js", "life.js", "permit.js", "campus-data.js", "places.js", "year.js",
+        "custom.js", "find.js",
+        "mobile.js", "same.js",
+        "cheese.js", "marks.js", "book.js", "doodles.js", "seasons.js", "calendar.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://cheesefork.cf/*"
+      ],
+      "js": [
+        "cheesefork.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://outlook.office.com/mail/deeplink/compose*",
+        "https://outlook.cloud.microsoft/mail/deeplink/compose*"
+      ],
+      "js": [
+        "outlook.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "overlay.css",
+        "fonts/OHYaelLeibushor2.0-Regular.woff2",
+        "fonts/PlaypenSansArabic-Regular.woff2",
+        "fonts/Caveat-Cyrillic.woff2",
+        "fonts/PlaywriteFRModerne-Regular.woff2",
+        "fonts/Plex-*.woff2"
+      ],
+      "matches": [
+        "https://portalex.technion.ac.il/*"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "https://cheesefork.cf/*",
+    "https://grades.technion.ac.il/*",
+    "https://bookme.technion.ac.il/*",
+    "https://bitachon.web.technion.ac.il/*",
+    "https://outlook.office.com/mail/*",
+    "https://outlook.cloud.microsoft/mail/*",
+    "https://michael-maltsev.github.io/technion-histograms/*",
+    "https://data.gov.il/api/3/action/datastore_search*"
+  ]
+}
