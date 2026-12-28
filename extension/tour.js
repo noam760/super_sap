@@ -27,7 +27,6 @@ globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go }) =
   function step(by) { at += by; draw(); move(box.card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
   // Beside what it points at, wherever there is room. The numbers of the credits come later and change the place.
   function place() {
-    if (!box?.isConnected) { clearInterval(timer); return; }
     const el = places()[STEPS[at][0]], r = el?.getBoundingClientRect(), W = innerWidth, H = innerHeight, w = box.card.offsetWidth, tall = box.card.offsetHeight, GAP = 16;
     const seen = r && r.width && r.bottom > 0 && r.top < H, set = (x, y) => Object.assign(box.card.style, { left: `${Math.max(GAP, Math.min(x, W - w - GAP))}px`, top: `${Math.max(GAP, Math.min(y, H - tall - GAP))}px` });
     box.classList.toggle('pointing', !!seen);
@@ -39,6 +38,8 @@ globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go }) =
     else if (top - GAP - tall > 0) set(middle, top - GAP - tall);
     else set(left > W - right ? left - GAP - w : right + GAP, top + 40);
   }
+  // In every frame, so that a press never lands where the card was a moment ago.
+  function follow() { if (!box?.isConnected) return; place(); timer = requestAnimationFrame(follow); }
   function start(panel) {
     if (box) return;
     at = Math.min(Number(sessionStorage.getItem(HERE)) || 0, STEPS.length - 1);
@@ -46,11 +47,11 @@ globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go }) =
     box.ring = h('div', { className: 'ring' }); box.card = h('div', { className: 'card' });
     box.append(box.ring, box.card); panel.append(box);
     box.showModal(); draw();
-    timer = setInterval(place, 300); addEventListener('resize', place);
+    follow();
   }
   function end() {
     if (!box) return false;
-    clearInterval(timer); removeEventListener('resize', place); sessionStorage.removeItem(HERE);
+    cancelAnimationFrame(timer); sessionStorage.removeItem(HERE);
     rewind();
     box.close(); box.remove(); box = null;
     return true;

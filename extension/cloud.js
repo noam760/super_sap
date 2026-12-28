@@ -7,7 +7,7 @@
 globalThis.CrackPieCloud = ({ h, icon, prefs, store, clean, current: now, merge, known, moved, dialog, small, site, redraw: soft }) => {
   const RPC = 'https://fideturuefzpyovlnpiw.supabase.co/rest/v1/rpc/';
   const API = 'sb_publishable_uAsAz07wuc2lKMFYYJip4g_5sEZgTO0'; // a public key. A copy is reached only by whoever has its own secret
-  const HOME = site || 'https://supersap-rust.vercel.app/';
+  const HOME = site || 'https://crackpie.vercel.app/';
   const LINK = /#same=([\w-]{22})(?![\w-])/;
   const encoder = new TextEncoder();
   const base64 = (b) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CrackPie",
-  "version": "0.48.0",
+  "version": "0.49.1",
   "description": "קורסים, מערכת שעות, רישום, נק\"ז, מבחנים ובקשות מפורטל הסטודנטים של הטכניון, במקום אחד. תוסף עצמאי, לא של הטכניון.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -50,7 +50,7 @@
         "screens.js", "campus.js", "life.js", "permit.js", "campus-data.js", "places.js", "year.js",
         "custom.js", "find.js", "tour.js",
         "mobile.js", "same.js", "qr.js", "cloud.js",
-        "cheese.js", "standing.js", "marks.js", "rooms.js", "book.js", "projects.js", "pie.js", "doodles.js", "seasons.js", "calendar.js", "count.js",
+        "cheese.js", "standing.js", "marks.js", "rooms.js", "book.js", "projects.js", "pie.js", "doodles.js", "seasons.js", "badges.js", "calendar.js", "count.js",
         "content.js"
       ],
       "run_at": "document_idle"

@@ -311,7 +311,6 @@ SAP לא פרסם עדיין קבוצות לקורס בסמסטר הזה.|SAP ha
 הקבוצות של {0}|Groups of {0}|مجموعات {0}|Группы курса {0}|Groupes de {0}
 אין שיעורים ביום {0}.|No classes on {0}.|لا دروس يوم {0}.|Занятий нет: {0}.|Pas de cours : {0}.
 בחירת קבוצה {0}|Choose group {0}|اختيار المجموعة {0}|Выбрать группу {0}|Choisir le groupe {0}
-שמירה למכשיר|Save to this device|حفظ على الجهاز|Сохранить на устройстве|Enregistrer sur l’appareil
 התאמה אישית|Personalise|تخصيص|Настройка|Personnaliser
 מראה: {0}. לחיצה מחליפה|Appearance: {0}. Press to change|المظهر: {0}. الضغط يغيّر|Вид: {0}. Нажмите, чтобы сменить|Apparence : {0}. Cliquer pour changer
 מראה: {0}|Appearance: {0}|المظهر: {0}|Вид: {0}|Apparence : {0}
@@ -325,12 +324,6 @@ SAP לא פרסם עדיין קבוצות לקורס בסמסטר הזה.|SAP ha
 נפתח מייל אלינו באפליקציית המייל שלך. אפשר לכתוב כל דבר, לצרף צילום מסך ולשלוח.|An email to us has opened in your mail app. Write anything you like, attach a screenshot if you want, and send it.|فُتحت رسالة إلينا في تطبيق البريد لديك. يمكن كتابة أي شيء وإرفاق لقطة شاشة ثم الإرسال.|В вашем почтовом приложении открыто письмо нам. Напишите что угодно, при желании приложите снимок экрана и отправьте.|Un e-mail pour nous est ouvert dans votre application de messagerie. Écrivez ce que vous voulez, joignez une capture si besoin, puis envoyez.
 לא נפתח? אפשר לכתוב אל:|It did not open? You can write to:|لم تُفتح؟ يمكن الكتابة إلى:|Не открылось? Можно написать на:|Rien ne s’est ouvert ? Vous pouvez écrire à :
 פתיחה בתוכנת המייל|Open in the mail app|فتح في تطبيق البريد|Открыть в почтовой программе|Ouvrir dans l’application mail
-המערכת של {0}, המבחנים והנק"ז יישמרו במכשיר הזה ויהיו זמינים גם בלי אינטרנט. הם לא נשלחים לשום שרת.|The timetable of {0}, the exams and the credits will be kept on this device and work without internet. They are not sent to any server.|سيُحفظ جدول {0} والامتحانات والنقاط على هذا الجهاز وستتوفر دون إنترنت. لا تُرسل إلى أي خادم.|Расписание ({0}), экзамены и зачётные единицы сохранятся на этом устройстве и будут доступны без интернета. Они никуда не отправляются.|L’emploi du temps ({0}), les examens et les crédits seront gardés sur cet appareil, même sans internet. Rien n’est envoyé à un serveur.
-חלק מהנתונים עוד לא הגיעו מ-SAP, ולכן יחסרו בעותק. אפשר לחכות רגע ולפתוח שוב.|Some of the data has not arrived from SAP yet and will be missing from the copy. Wait a moment and open this again.|بعض المعطيات لم تصل من SAP بعد وستنقص في النسخة. يمكن الانتظار قليلًا والفتح مجددًا.|Часть данных ещё не пришла из SAP и не попадёт в копию. Подождите немного и откройте снова.|Certaines données ne sont pas encore arrivées de SAP et manqueront dans la copie. Attendez un instant et rouvrez.
-שמירה באתר|Save on the site|حفظ في الموقع|Сохранить на сайте|Enregistrer sur le site
-הועתק. פותחים את CrackPie מהאייקון ולוחצים "הדבקה".|Copied. Open CrackPie from its icon and press “Paste”.|نُسخ. افتحوا CrackPie من الأيقونة واضغطوا "لصق".|Скопировано. Откройте CrackPie с иконки и нажмите «Вставить».|Copié. Ouvrez CrackPie depuis l’icône et cliquez sur « Coller ».
-ההעתקה נחסמה. אפשר להשתמש ב"שמירה באתר".|Copying was blocked. Use “Save on the site” instead.|حُظر النسخ. يمكن استخدام "حفظ في الموقع".|Копирование заблокировано. Используйте «Сохранить на сайте».|La copie a été bloquée. Utilisez « Enregistrer sur le site ».
-העתקה לאייקון|Copy for the icon|نسخ للأيقونة|Копировать для иконки|Copier pour l’icône
 חלון הרישום|Registration window|فترة التسجيل|Окно записи|Période d’inscription
 סיכום הנק"ז|Credit summary|ملخص النقاط|Сводка з. е.|Résumé des crédits
 הקורסים|The courses|المساقات|Курсы|Les cours

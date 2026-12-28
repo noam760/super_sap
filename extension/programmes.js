@@ -88,5 +88,9 @@
   // after a space where its Hebrew first page is, on the sites that open in English.
   const SITES = { '001': 'cee', '003': 'meeng', '004': 'ece ?lang=he', '005': 'chemeng', '006': 'biotech', '008': 'aerospace he/', '009': 'dds he/', '010': 'math', '011': 'phys he/', '012': 'chemistry', '013': 'biology',
     '020': 'architecture he/', '021': 'edu', '023': 'www.cs he/', '027': 'md %D7%91%D7%99%D7%AA/', '031': 'materials he/', '033': 'bme' };
+  // The tiny drawing of each faculty (badges.js)
+  const DRAWINGS = { '001': 'bridge', '003': 'gear', '004': 'bolt', '005': 'tank', '006': 'apple', '008': 'rocket', '009': 'chart', '010': 'pi', '011': 'atom', '012': 'flask', '013': 'helix',
+    '020': 'house', '021': 'board', '023': 'laptop', '027': 'scope', '031': 'crystal', '033': 'heart' };
+  CrackPieApi.facultyDrawing = (name) => DRAWINGS[Object.keys(FACULTIES).find((x) => FACULTIES[x] === name)] || 'building';
   CrackPieApi.facultySite = (name) => { const [number] = Object.entries(FACULTIES).find(([, x]) => x === name) || []; if (!number) return ''; const [site, hebrew = ''] = SITES[number].split(' '); return `https://${site}.technion.ac.il/${hebrew}`; };
 })();

@@ -95,28 +95,5 @@ globalThis.CrackPieMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
     return [h('div', { className: 'menu' }, ...settings)];
   }
 
-  // ---- the copy that is kept on the phone ----
-  // Only what is needed to look at: no request ids, no documents and no guests.
-  // From today on: the days without lessons, and those that follow the timetable of another day of the week.
-  function special(s) {
-    const off = [], as = [], from = new Date();
-    for (let i = 0; i < 200; i++) {
-      const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i), like = state.weekday(date);
-      if (date.getTime() > s.end.getTime() + 864e5) break;
-      if (date.getDay() === 6 || like === date.getDay()) continue;
-      if (like < 0) off.push(CrackPieCalendar.local(date)); else as.push([CrackPieCalendar.local(date), like]);
-    }
-    return { off, as };
-  }
-  function snapshot(progress) {
-    const s = state.shown(), show = (code) => rooms(code);
-    return { v: 1, at: Date.now(), sem: s.name, begin: +s.begin, end: +s.end, ...special(s),
-      courses: state.plans(s.id).map((c) => ({ id: c.id, name: c.name, points: c.points, group: c.group, sap: !!c.fromSap, status: c.status,
-        hue: Number(/\d+/.exec(state.hue(c.id))[0]), times: state.meetings(c).map((m) => ({ day: m.day, from: m.from, to: m.to, type: m.type, room: show(m.room), staff: m.staff.join(', ') })) })),
-      exams: (state.tests() || []).map((x) => ({ name: x.name, kind: x.kind, day: +x.day, end: +x.end, from: x.time?.from || '', to: x.time?.to || '', room: x.rooms.map((r) => show(r.name)).join(', ') })),
-      credits: progress ? [progress.total, ...progress.rows].filter((r) => r.done || r.now || r.need).map((r) => ({ name: r.name, done: r.done, now: r.now, need: r.need })) : [] };
-  }
-  const pack = (data) => btoa(Array.from(new TextEncoder().encode(JSON.stringify(data)), (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-  return { small, MORE, PARENT, tabs, PARTS, only, dayBar, reset, today, more, lesson, snapshot, pack };
+  return { small, MORE, PARENT, tabs, PARTS, only, dayBar, reset, today, more, lesson };
 };

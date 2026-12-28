@@ -5,6 +5,7 @@
 globalThis.CrackPieDoodles = (() => {
   const SVG = 'http://www.w3.org/2000/svg', PEN = 'cubic-bezier(.45,.05,.35,1)', SOFT = 'cubic-bezier(.32,.72,0,1)';
   const LONG = 2700, FAST = { tevet: 5600, esther: 6200, tammuz: 5800, av: 6400 }; // each drawing is timed at its own pace, and then all of it is fitted into this
+  const WIDE = new Set(['badge-free', 'badge-sport']);
   let still = false, turn = 0, moves = [];
   const run = (el, frames, timing) => moves.push(el.animate(frames, timing));
   const make = (tag, attrs = {}, ...kids) => {
@@ -97,13 +98,16 @@ globalThis.CrackPieDoodles = (() => {
     const d = `M${[0, 1, 2, 3, 4, 5].map(p).join('L')}`, all = about(group(make('path', { d, class: 'star' }), ink(d, at, 380, 'ink thin')), x, y);
     return play(all, [{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(6deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], at, 460);
   }
-  let seasons;
+  let seasons, badges;
   // A kind may end with a number: hanukkah3 has three candles.
   return (kind, calm) => {
-    seasons ||= globalThis.CrackPieSeasons?.({ make, group, face, play, run, ink, colour, about, round, rays, star, calm: () => still, GROUND, MOON });
+    const kit = { make, group, face, play, run, ink, colour, about, round, rays, star, calm: () => still, GROUND, MOON };
+    seasons ||= globalThis.CrackPieSeasons?.(kit);
+    badges ||= globalThis.CrackPieBadges?.(kit) || {};
     const [, name, count] = /^(\D+)(\d*)$/.exec(kind);
     still = calm; turn++; moves = [];
-    const drawing = make('svg', { viewBox: '0 0 120 100', class: 'doodle', 'aria-hidden': 'true', 'data-kind': kind }, ...(DRAW[name] || seasons[name])(...(count ? [Number(count)] : [])));
+    const badge = kind.startsWith('badge-') && badges[kind.slice(6)]; // the tiny ones of badges.js
+    const drawing = make('svg', { viewBox: badge ? `0 0 ${WIDE.has(kind) ? 62 : 48} 40` : '0 0 120 100', class: badge ? 'doodle badge' : 'doodle', 'aria-hidden': 'true', 'data-kind': kind }, ...(badge || DRAW[name] || seasons[name])(...(count ? [Number(count)] : [])));
     const effects = moves.map((a) => a.effect), pace = (FAST[name] || LONG) / Math.max(...effects.map((e) => e.getComputedTiming().endTime));
     for (const e of effects) { const { delay, duration } = e.getTiming(); e.updateTiming({ delay: delay * pace, duration: duration * pace }); }
     drawing.done = Promise.allSettled(moves.map((a) => a.finished));

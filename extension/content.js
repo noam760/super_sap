@@ -781,6 +781,15 @@
     grow(h('span', { style: `width:${share(r.done, r)}` }), `${at} ${r.name}`, share(r.done, r))] : []));
   const amount = (r) => h('bdi', { dir: 'ltr', className: 'amount' }, h('b', {}, num(r.done)), r.need ? `/${num(r.need)}` : '');
 
+  // The tiny drawing beside the name of a section. It is kept, so that new numbers do not start it over.
+  const badges = new Map();
+  function badge(name, at) {
+    const own = api.facultyDrawing(api.facultyOf(earned?.programme?.code) || earned?.faculties?.[0]);
+    const kind = { 'לתואר': 'cap', 'חובה': 'must', 'בחירה פקולטית': own, 'מל"ג': 'globe', 'ספורט': 'sport', 'בחירה חופשית': 'free' }[name], key = `${at} ${name} ${kind}`;
+    if (kind && !badges.has(key)) badges.set(key, CrackPieDoodles(`badge-${kind}`, calm.matches));
+    return kind ? badges.get(key) : '';
+  }
+
   // The bar at the top: how much was completed out of what is required, by section.
   function meters() {
     const p = progress();
@@ -794,7 +803,7 @@
     ui.meters.replaceChildren(...[...list, ...rows.filter((r) => r.name === UNSORTED)].map((r) => (r.name === UNSORTED
       ? h('span', { className: 'meter unsure' }, h('span', { className: 'name' }, 'לסיווג'), ' ', amount({ done: r.done + r.now }), ' ', h('small', {}, 'לחיצה לסיווג'))
       // Courses being taken now are shown too: classifying one of them must be seen here.
-      : h('span', { className: 'meter' }, h('span', { className: 'name' }, r.name), ' ', amount(r), ' ', track(r), r.now ? h('small', {}, ltr(`+${num(r.now)}`), ' בלימודים') : ''))));
+      : h('span', { className: 'meter' }, h('span', { className: 'named' }, h('span', { className: 'name' }, r.name), badge(r.name, 'top')), ' ', amount(r), ' ', track(r), r.now ? h('small', {}, ltr(`+${num(r.now)}`), ' בלימודים') : ''))));
   }
 
   // Changes how one course is counted, once "שמור" is pressed. Splitting is rare, so it is
@@ -883,7 +892,7 @@
         draw();
         meters();
       } });
-      return h('li', { className: key === 'total' ? 'whole' : '' }, h('b', { className: 'name' }, r.name), bar, shown, h('label', {}, 'נדרש', need));
+      return h('li', { className: key === 'total' ? 'whole' : '' }, h('b', { className: 'name named' }, r.name, badge(r.name, 'degree')), bar, shown, h('label', {}, 'נדרש', need));
     };
     const rows = h('ul', { className: 'degree' });
     const drawRows = () => { const x = progress(); rows.replaceChildren(line(x.total, 'total'), ...x.rows.filter((r) => x.sorted && r.name !== UNSORTED).map((r) => line(r, r.name))); };
@@ -1586,7 +1595,6 @@
   // stays. The menu that only a small screen has gives way to the home screen.
   mobile.small.addEventListener('change', () => { if (host) canBack(); if (host && !mobile.small.matches && view === 'more') go('today', true); else if (host && ['today', 'home', 'timetable', 'customize'].includes(view)) render(); });
   const GLOBE = 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18';
-  const SAVE = 'M12 3v12M7 10l5 5 5-5M4 20h16';
   const LETTER = 'M3 6h18v12H3zM3 7l9 7 9-7';
   // An email to whoever makes CrackPie, in the mail app of the device. The student writes whatever they want and sends it.
   const TEAM = ['noam.bassan@campus.technion.ac.il', 'amitayleshem@campus.technion.ac.il'];
@@ -1603,7 +1611,6 @@
   function more() {
     const item = (name, d, onclick) => h('button', { className: 'entry', onclick }, icon(d), h('span', {}, name));
     return mobile.more([
-      web ? item('שמירה למכשיר', SAVE, keep) : '',
       cloud.on() ? '' : item('חיבור למחשב', LINKED, () => cloud.start()),
       item('התאמה אישית', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', () => go('customize')),
       item(`מראה: ${THEMES[prefs.theme][0].replace('המחשב', 'המכשיר')}`, THEMES.dark[1], () => { nextTheme(); render(); }),
@@ -1613,21 +1620,6 @@
       item('ל-SAP הרגיל', 'M7 7l10 10M17 7L7 17', hide),
     ].filter(Boolean));
   }
-  // The copy goes in the part of the address after "#", which is never sent to a server.
-  function keep() {
-    if (!sem()) return;
-    const box = ui.dialog, code = mobile.pack(mobile.snapshot(progress()));
-    const status = h('p', { role: 'status', className: 'soft' });
-    box.className = 'sheet';
-    box.setAttribute('aria-label', 'שמירה למכשיר');
-    box.replaceChildren(h('h2', {}, 'שמירה למכשיר'), h('p', {}, `המערכת של ${sem().name}, המבחנים והנק"ז יישמרו במכשיר הזה ויהיו זמינים גם בלי אינטרנט. הם לא נשלחים לשום שרת.`),
-      syncing || !tests || !earned ? h('p', { className: 'problem' }, 'חלק מהנתונים עוד לא הגיעו מ-SAP, ולכן יחסרו בעותק. אפשר לחכות רגע ולפתוח שוב.') : '', status,
-      h('div', { className: 'buttons' }, !web.site ? '' : h('a', { className: 'pill primary', href: `${web.site}#data=${code}`, target: '_blank', rel: 'noopener noreferrer' }, 'שמירה באתר'),
-        h('button', { className: 'pill soft-fill', onclick: async () => { try { await navigator.clipboard.writeText(`crackpie-data:${code}`); status.textContent = 'הועתק. פותחים את CrackPie מהאייקון ולוחצים "הדבקה".'; } catch { status.textContent = 'ההעתקה נחסמה. אפשר להשתמש ב"שמירה באתר".'; } } }, 'העתקה לאייקון'),
-        h('button', { className: 'pill', onclick: () => box.close() }, 'סגירה')));
-    box.showModal();
-  }
-
   // What the student decided, carried between the computer and the phone (same.js, cloud.js).
   const same = CrackPieSame({ prefs: () => prefs });
   const cloud = CrackPieCloud({ h, icon, prefs: () => prefs, store, clean: same.light, current: same.mine, merge: same.merge, known: () => known, moved: () => { if (sems && isOpen()) sync(); }, dialog: () => ui.dialog, small: () => mobile.small.matches, site: web?.site, redraw: () => soft() });
@@ -2059,7 +2051,7 @@
         h('button', { className: 'brand', dir: 'ltr', title: 'לעמוד הראשי', onclick: () => go('today') }, pie.logo(), pie.name()), // in the middle of the bar
         h('div', { className: 'side' }, ui.logoff, h('button', { className: 'pill soft-fill fault', 'aria-label': 'צור קשר', title: 'צור קשר', onclick: contact }, icon(LETTER), h('span', {}, 'צור קשר')), h('button', { className: 'pill soft-fill', onclick: hide, title: 'Esc' }, 'ל-SAP הרגיל')), ui.meters, ui.arrange),
       h('div', { className: 'layout' },
-        h('aside', {}, ui.nav, h('label', { hidden: !!web }, ui.auto, 'לפתוח אחרי התחברות'), web ? h('button', { className: 'entry', onclick: keep }, icon(SAVE), h('span', {}, 'שמירה למכשיר')) : ''),
+        h('aside', {}, ui.nav, h('label', { hidden: !!web }, ui.auto, 'לפתוח אחרי התחברות')),
         h('main', {}, ui.onphone, h('div', { className: 'row' }, ui.back, ui.title, ui.fresh, ui.extra, ui.sem), ui.find, ui.main, ui.frames)), ui.tabs, ui.dialog, ui.undo, ui.alert);
     new ResizeObserver(([e]) => { const tall = Math.ceil(e.borderBoxSize[0].blockSize); if (tall) ui.panel.style.setProperty('--bar', `${tall}px`); }).observe(ui.panel.firstChild);
     ui.panel.addEventListener('pointerdown', () => { pressed = true; }, true);
