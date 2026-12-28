@@ -1,5 +1,5 @@
 // The tiny drawings beside the names of the credits: a cap for the degree, an exclamation mark for what is
-// compulsory, a globe that turns, a running shoe, a price tag of 0$, and one for each faculty beside its electives.
+// compulsory, a globe, a running shoe, a price tag of 0$, and one for each faculty beside its electives.
 // They are made with the pen of doodles.js, on a page of 48 by 40 (or 62 by 40), and play once.
 globalThis.CrackPieBadges = ({ make, group, face, play: enter, run, ink, about, round, calm }) => {
   // Whoever asked for less motion sees the end of every movement from the start.
@@ -42,10 +42,9 @@ globalThis.CrackPieBadges = ({ make, group, face, play: enter, run, ink, about, 
       return [move(about(shoe, 8, 34), [{ transform: 'none' }, { transform: 'translate(3px,-5px) rotate(-10deg)' }, { transform: 'none' }], 1250, 450, { iterations: 3 }),
         move(bell, [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 1650, 650, { iterations: 2 })];
     },
-    globe() { // it keeps turning, slowly, unless less motion was asked for
+    globe() { // two turns, slower and slower
       const BALL = round(25, 16, 12.5), id = `globe${++globes}`, LAND = 'M3 8C6 5 11 6 12 10C12 13 8 13 8 16C11 17 13 19 12 22C11 26 9 28 8 28C7 25 6 22 6 19C4 16 1 12 3 8ZM20 10C21 6 27 4 31 6C35 7 37 11 35 14C33 17 30 15 29 17C30 20 28 25 26 26C24 24 24 20 22 18C19 17 18 13 20 10ZM33 21C36 20 38 22 37 24C35 26 32 25 33 21Z';
-      const land = make('g', {}, ...[0, 40].map((x) => make('path', { d: LAND, class: 'f-land', transform: `translate(${x} 0)` })));
-      if (!calm()) land.animate([{ transform: 'translateX(-40px)' }, { transform: 'none' }], { duration: 7000, iterations: Infinity });
+      const land = move(make('g', {}, ...[0, 40, 80].map((x) => make('path', { d: LAND, class: 'f-land', transform: `translate(${x} 0)` }))), [{ transform: 'translateX(-80px)' }, { transform: 'none' }], 500, 2600, { easing: 'cubic-bezier(.3,.3,.25,1)' });
       return [ink('M31 1.500C44 6 46 24 33 30.500C27 33.500 19 32.500 14 28', 100, 700, 'ink bold s-bake'), ink('M26 33V37.500M17 37.500H35', 700, 300, 'ink bold s-bake'),
         make('defs', {}, make('clipPath', { id }, make('path', { d: BALL }))),
         play(make('g', { transform: 'rotate(18 25 16)' }, make('path', { d: BALL, class: 'f-blue' }), make('g', { 'clip-path': `url(#${id})` }, land)), [{ opacity: 0 }, { opacity: 1 }], 500, 500), ink(BALL, 50, 700)];
