@@ -154,6 +154,12 @@ globalThis.SuperSapYear = ({ h, head, tools }) => {
     const n = Number(new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', timeZone: 'UTC' }).format(utc(day)).replace(/\D/g, ''));
     return n === 15 || n === 16 ? `ט"${'וז'[n - 15]}` : [' יכל'[Math.floor(n / 10)], ' אבגדהוזחט'[n % 10]].join('').replace(/ /g, '').replace(/^(.)(.)$/, '$1"$2').replace(/^(.)$/, "$1'");
   }
+  // Whether lessons are held on a day. After the last day of this calendar nothing is known, and then they are.
+  const PERIODS = DAYS.filter((e) => e.kind === 's' && /^(סיום סמסטר|תחילת סמסטר|פתיחת שנת הלימודים)/.test(e.name));
+  function lessons(day) {
+    const last = PERIODS.findLast((e) => (e.name.startsWith('סיום') ? e.from < day : e.from <= day));
+    return !on(day).some((e) => e.off || e.free) && !(last?.name.startsWith('סיום') && day <= DAYS.at(-1).to);
+  }
   let month = '', only = '';
 
   // { kind, name, fast } of this moment, or nothing on an ordinary day. name: the reason, as in the calendar.
@@ -226,5 +232,5 @@ globalThis.SuperSapYear = ({ h, head, tools }) => {
     draw();
     return [card, chips, body, soft('לפי לוח השנה האקדמית תשפ"ז של מזכירות הסנט. אם פורסם שינוי, הלוח המקורי קובע.')];
   }
-  return { year, drawing };
+  return { year, drawing, lessons };
 };

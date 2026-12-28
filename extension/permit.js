@@ -181,11 +181,16 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
     const visible = asked(info, answers), put = (f, x) => { if (!answers[f.id] || nodes.get(f.id)?.dataset.auto) { answers[f.id] = x; delete wrong[f.id]; const node = nodes.get(f.id), el = node?.querySelector('input,select'); if (el) { el.value = x; node.dataset.auto = '1'; } } };
     const plate = from.page === 5 ? from : info.fields.find((f) => visible(f) && isCar(f) && f.page === 5), beside = (f) => visible(f) && f.kind === 'select' && info.inside.get(f.id) === info.inside.get(plate?.id);
     if (plate && plate !== from) put(plate, value);
+    const make = info.fields.find((f) => beside(f) && is(f, /^יצרן/)), colour = info.fields.find((f) => beside(f) && is(f, /^צבע/));
+    if (car.text && car.number !== value) { // what was filled in is of another car
+      car = { number: '', text: '' };
+      for (const f of [make, colour]) if (f && nodes.get(f.id)?.dataset.auto) put(f, '');
+      show();
+    }
     if (value.length < 7) return;
     looking = setTimeout(async () => {
-      const make = info.fields.find((f) => beside(f) && is(f, /^יצרן/)), colour = info.fields.find((f) => beside(f) && is(f, /^צבע/));
       const x = await SuperSapApi.car(value, (make?.choices || []).map((c) => c.name)).catch(() => null);
-      if (!x || !info) return;
+      if (!x || !info || answers[from.id] !== value) return; // the number changed meanwhile
       const best = (f, text) => text && f?.choices.filter((c) => bare(c.name).length > 1 && bare(text).startsWith(bare(c.name))).sort((a, b) => b.name.length - a.name.length)[0];
       const m = best(make, x.type), c = best(colour, x.color);
       if (m) put(make, m.value);

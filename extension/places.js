@@ -19,16 +19,17 @@ globalThis.SuperSapPlaces = ({ h, head, tools }) => {
     ...data.points.map(([name, en, , x, y], i) => ({ id: `p${i}`, name, en, x, y, shelters: [], also: '' })),
     ...data.gates.map(([name, en, cars, x, y], i) => ({ id: `g${i}`, name, en, x, y, shelters: [], also: 'שער כניסה gate', gate: true, cars })),
   ];
-  const plain = (s) => ` ${(s || '').toLowerCase().replace(/["'׳״]/g, '').replace(/[.,\-–()/]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const plain = (s) => ` ${(s || '').toLowerCase().replace(/["'׳״]/g, '').replace(/[.,\-–()/]/g, ' ').replace(/([וי])\1/g, '$1').replace(/פיזיק/g, 'פיסיק').replace(/\s+/g, ' ').trim()} `; // ספרייה and ספריה are the same
   const index = PLACES.map((p) => ({ p, name: plain(`${p.name} ${p.en}`), more: plain(`${p.also} ${p.n || ''}`) }));
   function search(typed) {
-    const room = /^\s*(?:בניין\s*)?(\d{3})(?:\s*-\s*\w+)?\s*$/.exec(typed); // 840, or a room as SAP writes it: 840-0119
+    const room = /^\s*(?:בניין\s*)?(\d{3,4})(?:\s*[-/]\s*[\wא-ת]+|\s+\d+)?\s*$/.exec(typed); // 840, or a room as SAP writes it: 840-0119
     if (room) return PLACES.filter((p) => p.n === Number(room[1]));
-    const parts = plain(typed).trim().split(' ').filter((w) => w && !/^(בניין|הפקולטה|פקולטה|פקולטת)$/.test(w));
+    const parts = plain(typed).trim().split(' ').filter((w) => w && !/^(בנין|הפקולטה|פקולטה|פקולטת)$/.test(w));
     if (!parts.length) return [];
     return index.map(({ p, name, more }) => {
+      const at = (w) => (name.includes(` ${w}`) ? 4 : more.includes(` ${w}`) ? 3 : w.length > 2 && name.includes(w) ? 2 : w.length > 2 && more.includes(w) ? 1 : 0);
       let sum = 0;
-      for (const w of parts) { const n = name.includes(` ${w}`) ? 4 : more.includes(` ${w}`) ? 3 : w.length > 2 && name.includes(w) ? 2 : w.length > 2 && more.includes(w) ? 1 : 0; if (!n) return null; sum += n; }
+      for (const w of parts) { const n = at(w) || (w.length > 3 && /^[הבלמוכש]/.test(w) && at(w.slice(1)) ? 1 : 0); if (!n) return null; sum += n; } // "למדעי המחשב"
       return { p, sum: sum + (name.startsWith(` ${parts[0]}`) ? 1 : 0) };
     }).filter(Boolean).sort((a, b) => b.sum - a.sum).map((x) => x.p);
   }
@@ -76,6 +77,7 @@ globalThis.SuperSapPlaces = ({ h, head, tools }) => {
     svg.addEventListener('pointerdown', (e) => { if (e.button) return; held.set(e.pointerId, [e.clientX, e.clientY]); if (held.size === 1) { moved = 0; start = e.target; } });
     svg.addEventListener('pointermove', (e) => {
       const was = held.get(e.pointerId); if (!was) return;
+      if (!e.buttons) { held.delete(e.pointerId); return; } // it was let go outside the map
       const now = [e.clientX, e.clientY], other = [...held].find(([id]) => id !== e.pointerId)?.[1];
       moved += Math.hypot(now[0] - was[0], now[1] - was[1]); held.set(e.pointerId, now);
       if (moved < 6) return;

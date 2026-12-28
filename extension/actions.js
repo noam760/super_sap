@@ -11,6 +11,7 @@
   const FORMS = 'sap/GFD_CONFIG_SRV/';
   const GUESTS = 'sap/ZPM_CAR_VISITORS_SRV/';
 
+  const LOST = 'לא התקבלה תשובה מ-SAP. ייתכן שהפעולה בוצעה, לכן כדאי לבדוק את המצב לפני ניסיון נוסף.';
   // `sap` marks a refusal by SAP; without it we do not know whether the action went through.
   const refusal = (text) => Object.assign(new Error(text || 'SAP דחה את הפעולה בלי הסבר.'), { sap: true });
   // Header text arrives as single bytes when SAP does not escape its Hebrew.
@@ -32,12 +33,14 @@
       r = await fetch(ODATA + base + path, { method, body, cache: 'no-store', headers: { ...HEADERS, Accept: 'application/json', ...headers } });
       text = await r.text();
     } catch {
-      throw new Error('לא התקבלה תשובה מ-SAP. ייתכן שהפעולה בוצעה, לכן כדאי לבדוק את המצב לפני ניסיון נוסף.');
+      throw new Error(LOST);
     } finally { forget(); }
     // The Technion's firewall answers with a page of its own, marked as a success.
     if (/Request Rejected/i.test(text)) throw refusal('חומת האש של הטכניון חסמה את הפעולה, והיא לא הגיעה ל-SAP. לא השתנה דבר.');
     const json = parse(text);
-    if (!r.ok) throw refusal(json?.error?.message?.value);
+    const why = json?.error?.message?.value;
+    if (r.status >= 500 && !why) throw new Error(LOST); // a server on the way gave up waiting, and SAP itself said nothing
+    if (!r.ok) throw refusal(why);
     if (/text\/html/.test(r.headers.get('content-type'))) throw new Error('התקבל דף במקום תשובה מ-SAP. ייתכן שהחיבור פג, לכן כדאי לרענן ולבדוק את המצב לפני ניסיון נוסף.');
     // SAP reports refusals of bookings in a header of a successful answer.
     const message = parse(header(r.headers.get('sap-message') || ''));

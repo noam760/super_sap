@@ -28,8 +28,8 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
     const mark = (x, bad) => {
       if (bad === !!x.note) return;
       x.el.classList.toggle('bad', bad);
-      const control = x.el.querySelector('input:not([hidden]),select,textarea,button');
-      if (bad) { control.setAttribute('aria-invalid', 'true'); x.el.append(x.note = h('small', { className: 'why' }, x.why)); } else { control.removeAttribute('aria-invalid'); x.note.remove(); x.note = null; }
+      const control = x.el.querySelector('input:not([hidden]),select,textarea,button'); // none while its list is on the way from SAP
+      if (bad) { control?.setAttribute('aria-invalid', 'true'); x.el.append(x.note = h('small', { className: 'why' }, x.why)); } else { control?.removeAttribute('aria-invalid'); x.note.remove(); x.note = null; }
     };
     const missing = () => list.filter((x) => x.note).sort((a, b) => (a.el.isConnected && a.el.compareDocumentPosition(b.el) & 2 ? 1 : a.el.isConnected ? -1 : 0)); // from the top down
     const say = () => { const bad = missing(); warn.replaceChildren(...(bad.length ? [h('p', { className: 'notice' }, `חסר: ${bad.map((x) => x.name).join(between)}.`)] : [])); };
@@ -47,7 +47,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
         const [first] = missing();
         if (first && jump) {
           first.el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-          if (!matchMedia('(pointer:coarse)').matches) first.el.querySelector('[aria-invalid]').focus({ preventScroll: true });
+          if (!matchMedia('(pointer:coarse)').matches) first.el.querySelector('[aria-invalid]')?.focus({ preventScroll: true });
         }
         return !first;
       },

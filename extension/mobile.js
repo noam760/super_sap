@@ -37,13 +37,14 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
     ['מתי', `יום ${api.DAYS[m.day]}, `, ltr(`${m.from}-${m.to}`)], ['סוג', m.type], ['איפה', rooms(m.room)], ['סגל', m.staff.join(', ')], ['קבוצה', m.course.group],
   ].filter(([, text]) => text));
 
-  // The lesson that is on now, or the next one within a week and before the semester ends.
+  // The lesson that is on now, or the next one within a week and before the semester ends. SAP's semester goes on until
+  // the last exam, so the academic calendar tells on which days there are no lessons.
   function nextLesson(s) {
     const now = new Date(), clock = now.getHours() * 60 + now.getMinutes();
     const all = state.plans(s.id).filter((c) => c.fromSap).flatMap(state.meetings).sort((a, b) => a.from.localeCompare(b.from));
     for (let i = 0; i <= 7; i++) {
       const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      if (date.getTime() + 864e5 <= s.begin || date.getTime() > s.end.getTime() + 864e5) continue;
+      if (date.getTime() + 864e5 <= s.begin || date.getTime() > s.end.getTime() + 864e5 || !state.lessons(date)) continue;
       const m = all.find((x) => x.day === date.getDay() && (i || minutes(x.to) > clock));
       if (!m) continue;
       const left = minutes(m.from) - clock;

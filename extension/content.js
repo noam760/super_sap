@@ -64,7 +64,8 @@
   };
   // After the extension is updated, a page that was already open loses its link to it.
   const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
-  const store = (values) => { try { Promise.resolve(chrome.storage.local.set(values)).catch(() => {}); } catch { /* guarded() tells the user */ } };
+  let saving = 0; // how much is on its way to the storage
+  const store = (values) => { try { const sent = chrome.storage.local.set(values); saving++; Promise.resolve(sent).catch(() => {}).then(() => { saving--; }); } catch { /* guarded() tells the user */ } };
   function trouble(text) {
     if (!ui?.alert || ui.alert.dataset.text === text) return;
     ui.alert.dataset.text = text;
@@ -366,6 +367,7 @@
     const before = prefs.plans[s.id] || [];
     // Cancelled in SAP since the last time: no longer ours.
     prefs.plans[s.id] = (prefs.plans[s.id] || []).filter((c) => !c.fromSap || mine.some((m) => m.id === c.id));
+    savePlans();
     // The list first: the groups take SAP several seconds more.
     for (const c of mine) put(c, { name: c.name, points: c.points, fromSap: true, status: c.status, request: c.request, groupRequest: c.groupRequest }, s.id);
     soft();
@@ -384,7 +386,8 @@
   // The study plan rarely changes, and reading it takes dozens of requests.
   async function syncKinds(s) {
     if (Date.now() - (prefs.kinds[s.id]?.at || 0) < 7 * 864e5) return;
-    prefs.kinds[s.id] = { at: Date.now(), courses: await api.plan(s) };
+    const courses = await api.plan(s); // first: prefs.kinds may be another object by the time SAP answers
+    prefs.kinds[s.id] = { at: Date.now(), courses };
     store({ kinds: prefs.kinds });
     soft();
   }
@@ -1523,7 +1526,7 @@
 
   // ---- small screens (mobile.js) ----
   const mobile = SuperSapMobile({ glide, h, ltr, icon, num, head, api, info, go: (v) => go(v), render: () => render(), rooms: (code) => place(code), periodCard: () => period(true),
-    state: { hue, meetings, open: (e) => openEntry(e), edit: () => editHome(),
+    state: { hue, meetings, lessons: (d) => yearly.lessons(SuperSapCalendar.local(d)), open: (e) => openEntry(e), edit: () => editHome(),
       waitingCourses: () => (prefs.plans[openSemester() || sems.current] || []).filter((c) => !c.fromSap).length, current: () => sems?.list.find((s) => s.id === sems.current), shown: sem, plans: (id) => prefs.plans[id] || [], tests: () => tests, testsError: () => testsError,
       syncing: () => syncing, waiting: () => semesterStatus(), failed: () => semesterFailed() } });
   // Turning a device or resizing a window redraws only what is built differently: an open card or a form
@@ -2090,12 +2093,20 @@
     if (m.type === 'supersap:toggle') isOpen() ? hide() : show();
   });
   if (web) web.show = () => (SuperSapScan.scan().login ? web.login() : show());
-  chrome.storage.onChanged.addListener((c) => { // another SAP tab changed them
-    for (const k of ['plans', 'auto', 'theme', 'kinds', 'needs', 'sorted', 'layout', 'links', 'cheese', 'cheeseDone', 'cheeseAuto', 'lang']) if (c[k]?.newValue !== undefined) prefs[k] = c[k].newValue;
+  // Another SAP tab changed them. What this page writes is announced here too, a moment later, and would take back what
+  // was changed since. So nothing is taken while something is on its way, and then it is read as it is by now.
+  async function changed(c) {
+    const keys = ['plans', 'auto', 'theme', 'kinds', 'needs', 'sorted', 'layout', 'links', 'cheese', 'cheeseDone', 'cheeseAuto', 'lang'].filter((k) => c[k]?.newValue !== undefined);
+    if (!keys.length) return;
+    // null: Chrome would mix a default that is an object into what is stored
+    const now = saving ? null : await chrome.storage.local.get(Object.fromEntries(keys.map((k) => [k, null])));
+    if (!now || saving) { setTimeout(() => changed(c).catch(() => {}), 50); return; }
+    Object.assign(prefs, now);
     paint();
     if (c.lang && prefs.lang !== words.lang()) { speak(); if (host) soft(); }
     if (c.cheese && sems) { soft(); cheese.auto(); }
-  });
+  }
+  chrome.storage.onChanged.addListener((c) => { changed(c).catch(() => {}); });
   document.addEventListener('keydown', handleKey, true);
 
   // Sign-in happens on Microsoft's site, so the portal's own password field is never

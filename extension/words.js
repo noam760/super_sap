@@ -517,6 +517,7 @@ SAP לא פתח כרגע תקופה להגשת הבקשה הזאת.|SAP has no o
 הוספת {0} למסך הקורסים|Add {0} to the courses screen|إضافة {0} إلى شاشة المساقات|Добавить на экран курсов: {0}|Ajouter {0} à l’écran des cours
 גוררים את הכפתורים בסרגל הצד ואת הסיווגים בסרגל העליון למקום שנוח לך. איקס מסיר, ומכאן אפשר להחזיר. הכול נשמר לבד, בדפדפן הזה בלבד.|Drag the buttons in the side bar and the categories in the top bar to where you like them. The X removes, and from here they can return. Everything is saved by itself, in this browser only.|اسحبوا الأزرار في الشريط الجانبي والتصنيفات في الشريط العلوي إلى المكان المريح. علامة X تزيل، ومن هنا يمكن الإعادة. كل شيء يُحفظ تلقائيًا في هذا المتصفح فقط.|Перетаскивайте кнопки боковой панели и категории верхней куда удобно. Крестик убирает, а отсюда можно вернуть. Всё сохраняется само, только в этом браузере.|Glissez les boutons de la barre latérale et les catégories de la barre du haut où vous voulez. La croix retire, et tout peut revenir d’ici. Tout est enregistré, dans ce navigateur uniquement.
 חסר לך משהו מ-SAP?|Missing something from SAP?|ينقصك شيء من SAP؟|Чего-то не хватает из SAP?|Il manque quelque chose de SAP ?
+SuperSap יזוז הצידה. לוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.|SuperSap will step aside. Press what you want in SAP, and it is added to the side bar.|سيتنحّى SuperSap جانبًا. انقروا في SAP على ما تريدون، فيُضاف إلى الشريط الجانبي.|SuperSap отойдёт в сторону. Нажмите в SAP на нужное, и оно появится на боковой панели.|SuperSap s’écarte. Touchez dans SAP ce que vous voulez : c’est ajouté à la barre latérale.
 SuperSap יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצים על מה שרוצים, והוא יתווסף לסרגל הצד בעיצוב של SuperSap.|SuperSap will step aside. In SAP, hold Shift or Ctrl and press what you want, and it is added to the side bar in SuperSap’s design.|سيتنحّى SuperSap جانبًا. في SAP اضغطوا مع الاستمرار على Shift أو Ctrl وانقروا ما تريدون، فيُضاف إلى الشريط الجانبي بتصميم SuperSap.|SuperSap отойдёт в сторону. В SAP удерживайте Shift или Ctrl и нажмите на нужное: оно появится на боковой панели в оформлении SuperSap.|SuperSap s’écarte. Dans SAP, maintenez Shift ou Ctrl et cliquez sur ce que vous voulez : c’est ajouté à la barre latérale, dans le style de SuperSap.
 מחזיקים Shift או Ctrl, ולוחצים על מה שרוצים להוסיף|Hold Shift or Ctrl, and press what you want to add|اضغطوا مع الاستمرار على Shift أو Ctrl، ثم انقروا ما تريدون إضافته|Удерживайте Shift или Ctrl и нажмите на то, что хотите добавить|Maintenez Shift ou Ctrl et cliquez sur ce que vous voulez ajouter
 לחיצה רגילה עובדת ב-SAP כמו תמיד, כך שאפשר להגיע לכל מסך. המסגרת מראה מה יתווסף.|An ordinary press works in SAP as always, so you can reach every screen. The frame shows what will be added.|النقر العادي يعمل في SAP كالمعتاد، فيمكن الوصول إلى كل شاشة. الإطار يبيّن ما ستتم إضافته.|Обычное нажатие работает в SAP как всегда, так что доступен любой экран. Рамка показывает, что будет добавлено.|Un clic ordinaire fonctionne dans SAP comme toujours, pour atteindre chaque écran. Le cadre montre ce qui sera ajouté.
@@ -557,6 +558,7 @@ SuperSap יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצי
 ד|We|أربعاء|Ср|me
 ה|Th|خميس|Чт|je
 ו|Fr|جمعة|Пт|ve
+ש|Sa|سبت|Сб|sa
 בחירת יום|Choose a day|اختيار يوم|Выбор дня|Choisir un jour
 יום {0}, אין שיעורים|{0}, no classes|{0}، لا دروس|{0}, занятий нет|{0}, pas de cours
 יום {0},|{0},|{0}،|{0},|{0},
@@ -1258,7 +1260,8 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
       // A number of things is a number, so that a name such as "תדפיס קורסים" is left whole.
       const counted = /^\{0\} (?:קורסים|הזמנות|תוצאות|נק"ז|בלימודים|ממוצעים|מקומות|בקשות)|^(?:רכב|מספר|קבוצה|חורף|אביב|קיץ|מתוך|נדרש:) \{0\}$/.test(he);
       const parts = he.split(/\{\d\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      shapes.push({ size: parts.join('').length, to, re: new RegExp(`^${parts.reduce((all, x, i) => `${all}${counted && i === 1 ? '([+\\d][^א-ת]*?)' : '(.+?)'}${x}`)}$`, 's') });
+      const hole = (before, after) => (before.endsWith('(') && after.startsWith('\\)') ? '((?:[^()]|\\([^()]*\\))+?)' : '(.+?)'); // what is in brackets ends with them, also in a list
+      shapes.push({ size: parts.join('').length, to, re: new RegExp(`^${parts.reduce((all, x, i) => `${all}${counted && i === 1 ? '([+\\d][^א-ת]*?)' : hole(all, x)}${x}`)}$`, 's') });
     }
     shapes.sort((a, b) => b.size - a.size); // the most exact first
   }
