@@ -1,11 +1,29 @@
 // The interface in other languages. The screens are written in Hebrew, and what they show is translated
 // here on its way to the page, so no screen has to know about languages. What has no line below, such as
-// the names of courses and SAP's own messages, stays as it came.
+// the names of courses, is looked for in what SAP itself has in English (tongue.js), and otherwise stays as it came.
 // A line is: Hebrew | English | Arabic | Russian | French. {0} is any text, and is translated by itself.
-globalThis.SuperSapWords = (() => {
+globalThis.CrackPieWords = (() => {
   const LANGS = { he: ['עברית', 'he-IL'], en: ['English', 'en-GB'], ar: ['العربية', 'ar-u-hc-h23-nu-latn'], ru: ['Русский', 'ru-RU'], fr: ['Français', 'fr-FR'] };
   const WORDS = `
 שפה|Language|اللغة|Язык|Langue
+היכרות עם CrackPie|Getting to know CrackPie|تعرّف على CrackPie|Знакомство с CrackPie|Découvrir CrackPie
+דילוג|Skip|تخطٍّ|Пропустить|Passer
+הבא|Next|التالي|Далее|Suivant
+הקודם|Previous|السابق|Назад|Précédent
+לקורסים שלי|To my courses|إلى مساقاتي|К моим курсам|Vers mes cours
+שלב {0} מתוך {1}|Step {0} of {1}|الخطوة {0} من {1}|Шаг {0} из {1}|Étape {0} sur {1}
+ברוכים הבאים ל-CrackPie|Welcome to CrackPie|أهلًا بك في CrackPie|Добро пожаловать в CrackPie|Bienvenue dans CrackPie
+כל מה שיש ל-SAP להציע לסטודנט, במקום אחד. באיזו שפה נוח לך?|Everything SAP has for students, in one place. Which language suits you?|كل ما يقدّمه SAP للطلاب في مكان واحد. أي لغة تناسبك؟|Всё, что есть в SAP для студентов, в одном месте. Какой язык вам удобен?|Tout ce que SAP offre aux étudiants, au même endroit. Quelle langue vous convient ?
+כל המסכים כאן|All the screens are here|كل الشاشات هنا|Все экраны здесь|Tous les écrans sont ici
+הסרגל נגלל לצדדים, ובסופו "הגדרות". שם גם משנים מה מופיע בו.|The bar scrolls sideways, and "Settings" is at its end. You can also change what it shows there.|يمكن تمرير الشريط جانبيًا، وفي آخره "الإعدادات". من هناك يمكن أيضًا تغيير ما يظهر فيه.|Панель прокручивается вбок, а в конце находятся «Настройки». Там же можно изменить её состав.|La barre défile sur le côté et se termine par « Réglages ». C’est aussi là que l’on change son contenu.
+מה שלא מופיע בסרגל נמצא תחת "עוד". הסדר נתון לבחירתך, בכפתור "להתאמה אישית" למעלה.|What is not in the bar is under "More". You choose the order, with the "Personalise" button at the top.|ما لا يظهر في الشريط موجود تحت "المزيد". يمكنك اختيار الترتيب من زر "للتخصيص" في الأعلى.|Чего нет на панели, то находится в «Ещё». Порядок можно выбрать кнопкой «Настроить» вверху.|Ce qui n’est pas dans la barre se trouve sous « Plus ». Vous choisissez l’ordre avec le bouton « Personnaliser » en haut.
+חיפוש אחד לכול|One search for everything|بحث واحد لكل شيء|Один поиск для всего|Une seule recherche pour tout
+כותבים שם של קורס, מבחן, בקשה או מסך, ומגיעים ישר אליו.|Type the name of a course, an exam, a request or a screen, and go straight to it.|اكتب اسم مساق أو امتحان أو طلب أو شاشة، وانتقل إليها مباشرة.|Введите название курса, экзамена, заявления или экрана и сразу перейдите к нему.|Tapez le nom d’un cours, d’un examen, d’une demande ou d’un écran pour y aller directement.
+כמה נשאר לתואר|What is left for the degree|ما تبقّى للقب|Сколько осталось до диплома|Ce qu’il reste pour le diplôme
+הנק"ז שהושלם מול מה שנדרש, לפי סיווג. לחיצה פותחת את הפירוט.|The credits you completed and the credits you need, by category. Press to see the details.|النقاط التي أتممتها مقابل المطلوب، حسب التصنيف. اضغط لعرض التفاصيل.|Набранные и требуемые кредиты по категориям. Нажмите, чтобы увидеть подробности.|Les crédits obtenus et les crédits exigés, par catégorie. Appuyez pour voir le détail.
+הנק"ז שהושלם מול מה שנדרש, לפי סיווג, תמיד במרחק לחיצה בסרגל.|The credits you completed and the credits you need, by category, always one press away in the bar.|النقاط التي أتممتها مقابل المطلوب، حسب التصنيف، على بُعد ضغطة واحدة في الشريط.|Набранные и требуемые кредиты по категориям — всегда в одном нажатии на панели.|Les crédits obtenus et exigés, par catégorie, toujours à portée de main dans la barre.
+שום דבר לא נשלח בלי אישור|Nothing is sent without your approval|لا يُرسل شيء دون موافقتك|Ничего не отправляется без подтверждения|Rien n’est envoyé sans votre accord
+לפני רישום, ביטול או בקשה מופיע סיכום, והם נשלחים ל-SAP רק אחרי אישור. בחירת קבוצה במערכת היא תכנון בלבד.|Before a registration, a cancellation or a request you see a summary, and it goes to SAP only after you approve it. Choosing a group in the timetable is only a plan.|قبل التسجيل أو الإلغاء أو تقديم طلب يظهر ملخّص، ولا يُرسل إلى SAP إلا بعد الموافقة. اختيار مجموعة في الجدول هو تخطيط فقط.|Перед записью, отменой или заявлением появляется сводка, и в SAP всё уходит только после подтверждения. Выбор группы в расписании — это лишь план.|Avant une inscription, une annulation ou une demande, un résumé s’affiche, et l’envoi à SAP n’a lieu qu’après votre accord. Choisir un groupe dans l’emploi du temps reste un simple projet.
 הקורסים שלי|My courses|مساقاتي|Мои курсы|Mes cours
 רישום|Registration|التسجيل|Запись|Inscription
 הנעוצים שלי|Pinned courses|المثبّتة لديّ|Закреплённые|Cours épinglés
@@ -19,7 +37,7 @@ globalThis.SuperSapWords = (() => {
 בית|Home|الرئيسية|Главная|Accueil
 צ'יזפורק|CheeseFork|CheeseFork|CheeseFork|CheeseFork
 הציונים שלי|My grades|علاماتي|Мои оценки|Mes notes
-הפעולה נכשלה בגלל תקלה ב-SuperSap. רענון הדף אמור לפתור אותה.|The action failed because of a fault in SuperSap. Refreshing the page should fix it.|فشلت العملية بسبب خلل في SuperSap. تحديث الصفحة يُفترض أن يحلّه.|Действие не выполнено из-за сбоя SuperSap. Обновление страницы должно помочь.|L’action a échoué à cause d’un problème dans SuperSap. Actualiser la page devrait le régler.
+הפעולה נכשלה בגלל תקלה ב-CrackPie. רענון הדף אמור לפתור אותה.|The action failed because of a fault in CrackPie. Refreshing the page should fix it.|فشلت العملية بسبب خلل في CrackPie. تحديث الصفحة يُفترض أن يحلّه.|Действие не выполнено из-за сбоя CrackPie. Обновление страницы должно помочь.|L’action a échoué à cause d’un problème dans CrackPie. Actualiser la page devrait le régler.
 התוסף עודכן, והדף הזה עדיין מריץ את הגרסה הקודמת. צריך לרענן אותו.|The extension was updated, and this page still runs the previous version. Please refresh it.|تم تحديث الإضافة، وهذه الصفحة ما زالت تعمل بالنسخة السابقة. يجب تحديثها.|Расширение обновлено, а эта страница работает на прежней версии. Обновите её.|L’extension a été mise à jour, mais cette page utilise encore l’ancienne version. Il faut l’actualiser.
 אחרי הרענון מפעילים שוב את הסימנייה.|After refreshing, run the bookmark again.|بعد التحديث شغّلوا الإشارة المرجعية من جديد.|После обновления снова запустите закладку.|Après l’actualisation, relancez le favori.
 רענון הדף|Refresh the page|تحديث الصفحة|Обновить страницу|Actualiser la page
@@ -83,6 +101,12 @@ globalThis.SuperSapWords = (() => {
 ייצוא המבחנים ליומן|Export exams to a calendar|تصدير الامتحانات إلى التقويم|Экспорт экзаменов в календарь|Exporter les examens vers l’agenda
 כל השיעורים שבמערכת של {0}, גם של קורסים בתכנון שעוד לא נרשמת אליהם. כל שיעור חוזר פעם בשבוע.|All the lessons in the timetable for {0}, including planned courses you have not registered for yet. Each lesson repeats weekly.|كل الدروس في جدول {0}، بما فيها المساقات المخطّطة التي لم تسجّل لها بعد. يتكرر كل درس أسبوعيًا.|Все занятия расписания ({0}), включая запланированные курсы без регистрации. Каждое занятие повторяется еженедельно.|Tous les cours de l’emploi du temps ({0}), y compris ceux prévus sans inscription. Chaque séance se répète chaque semaine.
 SAP לא מפרסם מתי הלימודים מסתיימים, לכן כדאי לבדוק את התאריכים מול לוח השנה של הטכניון. חגים ושינויים חד-פעמיים לא נכללים, והיומן לא מתעדכן לבד.|SAP does not publish when lessons end, so check the dates against the Technion’s academic calendar. Holidays and one-time changes are not included, and the calendar does not update by itself.|لا ينشر SAP موعد انتهاء الدروس، لذا يُستحسن التحقق من التواريخ في تقويم التخنيون. العطل والتغييرات لمرة واحدة غير مشمولة، والتقويم لا يتحدث تلقائيًا.|SAP не публикует дату окончания занятий, поэтому сверьте даты с календарём Техниона. Праздники и разовые изменения не учтены, календарь сам не обновляется.|SAP ne publie pas la fin des cours : vérifiez les dates dans le calendrier du Technion. Les fêtes et changements ponctuels ne sont pas inclus, et l’agenda ne se met pas à jour seul.
+התאריכים, הימים בלי לימודים והימים שלומדים בהם לפי יום אחר הם מלוח השנה של הטכניון. שיעור שהוזז לא נכלל, והיומן לא מתעדכן לבד.|The dates, the days without lessons and the days that follow another day’s timetable are from the Technion’s academic calendar. A lesson that was moved is not included, and the calendar does not update by itself.|التواريخ والأيام بلا دروس والأيام التي تُدرَّس وفق جدول يوم آخر مأخوذة من تقويم التخنيون. الدرس الذي نُقل موعده غير مشمول، والتقويم لا يتحدث تلقائيًا.|Даты, дни без занятий и дни с расписанием другого дня взяты из академического календаря Техниона. Перенесённые занятия не учтены, календарь сам не обновляется.|Les dates, les jours sans cours et ceux qui suivent l’horaire d’un autre jour viennent du calendrier du Technion. Une séance déplacée n’est pas incluse, et l’agenda ne se met pas à jour seul.
+קבוצה {0} של {1} כבר לא מופיעה ב-SAP. צריך לבחור קבוצה מחדש.|Group {0} of {1} is no longer in SAP. Choose a group again.|المجموعة {0} في {1} لم تعد تظهر في SAP. يجب اختيار مجموعة من جديد.|Группы {0} курса {1} больше нет в SAP. Выберите группу заново.|Le groupe {0} de {1} n’est plus dans SAP. Il faut choisir un autre groupe.
+ייתכן בה שיעור שהוזז|A moved lesson may be held here|قد يُعقد فيها درس نُقل موعده|Возможно перенесённое занятие|Une séance déplacée peut y avoir lieu
+השינוי האחרון לא נשמר, כי הדפדפן לא מאפשר לשמור עוד. הוא מופיע כאן רק עד רענון הדף.|The last change was not saved, because the browser does not allow saving more. It is shown here only until the page is refreshed.|لم يُحفظ التغيير الأخير لأن المتصفح لا يسمح بالحفظ أكثر. سيظهر هنا فقط حتى تحديث الصفحة.|Последнее изменение не сохранено: браузер больше не позволяет сохранять. Оно видно здесь только до обновления страницы.|La dernière modification n’a pas été enregistrée, car le navigateur ne le permet plus. Elle reste visible jusqu’à l’actualisation de la page.
+SAP לא ענה, ולכן לא נשלח דבר. אפשר לנסות שוב.|SAP did not answer, so nothing was sent. You can try again.|لم يُجب SAP، لذا لم يُرسل شيء. يمكن المحاولة مجددًا.|SAP не ответил, поэтому ничего не отправлено. Можно попробовать ещё раз.|SAP n’a pas répondu, donc rien n’a été envoyé. Vous pouvez réessayer.
+הטופס של SAP לא קיבל את האישור שנבחר, ולכן לא הוזמן דבר. אפשר להגיש דרך "בקשה אחרת".|SAP’s form did not accept the chosen certificate, so nothing was ordered. You can file it through “Another request”.|لم يقبل نموذج SAP الشهادة المختارة، لذا لم يُطلب شيء. يمكن التقديم عبر "طلب آخر".|Форма SAP не приняла выбранную справку, поэтому ничего не заказано. Можно подать через «Другой запрос».|Le formulaire de SAP n’a pas accepté l’attestation choisie, donc rien n’a été commandé. Vous pouvez passer par « Autre demande ».
 תחילת הלימודים|First day of lessons|أول يوم دراسي|Начало занятий|Premier jour de cours
 סוף הלימודים|Last day of lessons|آخر يوم دراسي|Конец занятий|Dernier jour de cours
 בוחרים יום התחלה, ויום סיום שאחריו.|Choose a first day, and a last day after it.|اختر يوم البداية ثم يوم نهاية بعده.|Выберите первый день и последний после него.|Choisissez un premier jour, puis un dernier jour après celui-ci.
@@ -297,10 +321,14 @@ SAP לא פרסם עדיין קבוצות לקורס בסמסטר הזה.|SAP ha
 כהה|dark|داكن|тёмный|sombre
 התנתקות|Log off|تسجيل الخروج|Выйти|Déconnexion
 ל-SAP הרגיל|To regular SAP|إلى SAP العادي|В обычный SAP|Vers SAP classique
+צור קשר|Contact us|اتصل بنا|Связаться с нами|Nous contacter
+נפתח מייל אלינו באפליקציית המייל שלך. אפשר לכתוב כל דבר, לצרף צילום מסך ולשלוח.|An email to us has opened in your mail app. Write anything you like, attach a screenshot if you want, and send it.|فُتحت رسالة إلينا في تطبيق البريد لديك. يمكن كتابة أي شيء وإرفاق لقطة شاشة ثم الإرسال.|В вашем почтовом приложении открыто письмо нам. Напишите что угодно, при желании приложите снимок экрана и отправьте.|Un e-mail pour nous est ouvert dans votre application de messagerie. Écrivez ce que vous voulez, joignez une capture si besoin, puis envoyez.
+לא נפתח? אפשר לכתוב אל:|It did not open? You can write to:|لم تُفتح؟ يمكن الكتابة إلى:|Не открылось? Можно написать на:|Rien ne s’est ouvert ? Vous pouvez écrire à :
+פתיחה בתוכנת המייל|Open in the mail app|فتح في تطبيق البريد|Открыть в почтовой программе|Ouvrir dans l’application mail
 המערכת של {0}, המבחנים והנק"ז יישמרו במכשיר הזה ויהיו זמינים גם בלי אינטרנט. הם לא נשלחים לשום שרת.|The timetable of {0}, the exams and the credits will be kept on this device and work without internet. They are not sent to any server.|سيُحفظ جدول {0} والامتحانات والنقاط على هذا الجهاز وستتوفر دون إنترنت. لا تُرسل إلى أي خادم.|Расписание ({0}), экзамены и зачётные единицы сохранятся на этом устройстве и будут доступны без интернета. Они никуда не отправляются.|L’emploi du temps ({0}), les examens et les crédits seront gardés sur cet appareil, même sans internet. Rien n’est envoyé à un serveur.
 חלק מהנתונים עוד לא הגיעו מ-SAP, ולכן יחסרו בעותק. אפשר לחכות רגע ולפתוח שוב.|Some of the data has not arrived from SAP yet and will be missing from the copy. Wait a moment and open this again.|بعض المعطيات لم تصل من SAP بعد وستنقص في النسخة. يمكن الانتظار قليلًا والفتح مجددًا.|Часть данных ещё не пришла из SAP и не попадёт в копию. Подождите немного и откройте снова.|Certaines données ne sont pas encore arrivées de SAP et manqueront dans la copie. Attendez un instant et rouvrez.
 שמירה באתר|Save on the site|حفظ في الموقع|Сохранить на сайте|Enregistrer sur le site
-הועתק. פותחים את SuperSap מהאייקון ולוחצים "הדבקה".|Copied. Open SuperSap from its icon and press “Paste”.|نُسخ. افتحوا SuperSap من الأيقونة واضغطوا "لصق".|Скопировано. Откройте SuperSap с иконки и нажмите «Вставить».|Copié. Ouvrez SuperSap depuis l’icône et cliquez sur « Coller ».
+הועתק. פותחים את CrackPie מהאייקון ולוחצים "הדבקה".|Copied. Open CrackPie from its icon and press “Paste”.|نُسخ. افتحوا CrackPie من الأيقونة واضغطوا "لصق".|Скопировано. Откройте CrackPie с иконки и нажмите «Вставить».|Copié. Ouvrez CrackPie depuis l’icône et cliquez sur « Coller ».
 ההעתקה נחסמה. אפשר להשתמש ב"שמירה באתר".|Copying was blocked. Use “Save on the site” instead.|حُظر النسخ. يمكن استخدام "حفظ في الموقع".|Копирование заблокировано. Используйте «Сохранить на сайте».|La copie a été bloquée. Utilisez « Enregistrer sur le site ».
 העתקה לאייקון|Copy for the icon|نسخ للأيقونة|Копировать для иконки|Copier pour l’icône
 חלון הרישום|Registration window|فترة التسجيل|Окно записи|Période d’inscription
@@ -311,7 +339,7 @@ SAP לא פרסם עדיין קבוצות לקורס בסמסטר הזה.|SAP ha
 פותח את המסך מ-SAP...|Opening the screen from SAP...|يتم فتح الشاشة من SAP...|Открываю экран SAP...|Ouverture de l’écran SAP...
 מחזיקים Shift ולוחצים על מה שרוצים להוסיף|Hold Shift and click what you want to add|اضغطوا Shift وانقروا على ما تريدون إضافته|Удерживая Shift, нажмите на то, что хотите добавить|Maintenez Maj et cliquez sur ce que vous voulez ajouter
 לחיצה בלי Shift פותחת מסכים ב-SAP כרגיל, עד שמגיעים למה שמחפשים.|A click without Shift opens SAP screens as usual, until you reach what you are looking for.|النقر بدون Shift يفتح شاشات SAP كالمعتاد، حتى تصلوا إلى ما تبحثون عنه.|Нажатие без Shift открывает экраны SAP как обычно, пока не найдёте нужное.|Un clic sans Maj ouvre les écrans de SAP comme d’habitude, jusqu’à trouver ce que vous cherchez.
-SuperSap יזוז הצידה. מחזיקים Shift ולוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.|SuperSap will step aside. Hold Shift and click what you want in SAP, and it is added to the side bar.|سيتنحّى SuperSap جانبًا. اضغطوا Shift وانقروا في SAP على ما تريدون فيُضاف إلى الشريط الجانبي.|SuperSap отойдёт в сторону. Удерживая Shift, нажмите в SAP на нужное, и оно появится на боковой панели.|SuperSap s’écarte. Maintenez Maj et cliquez dans SAP sur ce que vous voulez : c’est ajouté à la barre latérale.
+CrackPie יזוז הצידה. מחזיקים Shift ולוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.|CrackPie will step aside. Hold Shift and click what you want in SAP, and it is added to the side bar.|سيتنحّى CrackPie جانبًا. اضغطوا Shift وانقروا في SAP على ما تريدون فيُضاف إلى الشريط الجانبي.|CrackPie отойдёт в сторону. Удерживая Shift, нажмите в SAP на нужное, и оно появится на боковой панели.|CrackPie s’écarte. Maintenez Maj et cliquez dans SAP sur ce que vous voulez : c’est ajouté à la barre latérale.
 לוחצים על מה שרוצים להוסיף|Press what you want to add|اضغطوا على ما تريدون إضافته|Нажмите на то, что хотите добавить|Cliquez sur ce que vous voulez ajouter
 הלחיצה לא תפתח אותו. הלשוניות למעלה, כמו Campus, עדיין מחליפות מסך.|The press will not open it. The tabs above, like Campus, still change screens.|لن تفتحه الضغطة. علامات التبويب في الأعلى، مثل Campus، ما زالت تبدّل الشاشات.|Нажатие его не откроет. Вкладки сверху, например Campus, по-прежнему переключают экраны.|Le clic ne l’ouvrira pas. Les onglets du haut, comme Campus, changent toujours d’écran.
 ביטול|Cancel|إلغاء|Отмена|Annuler
@@ -321,7 +349,7 @@ SuperSap יזוז הצידה. מחזיקים Shift ולוחצים ב-SAP על מ
 "{0}" נוסף ל{1}.|“{0}” was added to {1}.|أُضيف "{0}" إلى {1}.|«{0}» добавлено: {1}.|« {0} » a été ajouté : {1}.
 תפריט|Menu|القائمة|Меню|Menu
 "{0}" כבר נמצא ב{1}.|“{0}” is already in {1}.|"{0}" موجود أصلًا في {1}.|«{0}» уже есть: {1}.|« {0} » est déjà présent : {1}.
-SAP לא מציג את המסך הזה בתוך SuperSap.|SAP does not show this screen inside SuperSap.|لا يعرض SAP هذه الشاشة داخل SuperSap.|SAP не показывает этот экран внутри SuperSap.|SAP n’affiche pas cet écran dans SuperSap.
+SAP לא מציג את המסך הזה בתוך CrackPie.|SAP does not show this screen inside CrackPie.|لا يعرض SAP هذه الشاشة داخل CrackPie.|SAP не показывает этот экран внутри CrackPie.|SAP n’affiche pas cet écran dans CrackPie.
 פתיחה בלשונית חדשה|Open in a new tab|فتح في علامة تبويب جديدة|Открыть в новой вкладке|Ouvrir dans un nouvel onglet
 סיום ההתאמה|Finish|إنهاء التخصيص|Завершить настройку|Terminer
 להתאמה אישית|Personalise|للتخصيص|Настроить|Personnaliser
@@ -331,8 +359,10 @@ SAP לא מציג את המסך הזה בתוך SuperSap.|SAP does not show this
 סמסטר|Semester|الفصل|Семестр|Semestre
 מסכים|Screens|الشاشات|Экраны|Écrans
 לעמוד הראשי|To the main page|إلى الصفحة الرئيسية|На главную|Vers la page principale
+להיספר במונה היומי|Be counted in the daily counter|الاحتساب في العدّاد اليومي|Учитывать меня в ежедневном счётчике|Être compté dans le compteur quotidien
+פעם ביום נשלח למפתחים שמישהו פתח את CrackPie, ובאיזה סוג מכשיר. לא נשלח מי, ולא שום דבר מ-SAP.|Once a day the developers are told that someone opened CrackPie, and on what kind of device. Not who, and nothing from SAP.|مرة في اليوم يُرسل إلى المطوّرين أن شخصًا ما فتح CrackPie ونوع الجهاز. لا يُرسل مَن هو، ولا أي شيء من SAP.|Раз в день разработчикам отправляется, что кто-то открыл CrackPie, и тип устройства. Не отправляется, кто это, и ничего из SAP.|Une fois par jour, les développeurs apprennent que quelqu’un a ouvert CrackPie, et sur quel type d’appareil. Ni qui, ni rien de SAP.
 לפתוח אחרי התחברות|Open after sign-in|الفتح بعد تسجيل الدخول|Открывать после входа|Ouvrir après la connexion
-פתיחת SuperSap (Alt+S)|Open SuperSap (Alt+S)|فتح SuperSap ‏(Alt+S)|Открыть SuperSap (Alt+S)|Ouvrir SuperSap (Alt+S)
+פתיחת CrackPie (Alt+S)|Open CrackPie (Alt+S)|فتح CrackPie ‏(Alt+S)|Открыть CrackPie (Alt+S)|Ouvrir CrackPie (Alt+S)
 מביא מ-SAP...|Loading from SAP...|يتم الجلب من SAP...|Загружаю из SAP...|Chargement depuis SAP...
 חסר: {0}.|Missing: {0}.|ناقص: {0}.|Не заполнено: {0}.|Manquant : {0}.
 שדה חובה, וצריך למלא אותו.|This field is required.|حقل إلزامي ويجب ملؤه.|Обязательное поле, его нужно заполнить.|Ce champ est obligatoire.
@@ -404,7 +434,7 @@ SAP לא פתח כרגע תקופה להגשת הבקשה הזאת.|SAP has no o
 לא הצלחתי לפתוח את הטופס. אפשר לנסות שוב.|The form could not be opened. You can try again.|تعذّر فتح النموذج. يمكن المحاولة مجددًا.|Не удалось открыть форму. Можно попробовать ещё раз.|Impossible d’ouvrir le formulaire. Vous pouvez réessayer.
 בחירה|Choose|اختيار|Выберите|Choisir
 אין אפשרויות|No options|لا توجد خيارات|Нет вариантов|Aucune option
-בטופס הזה יש שדה ש-SuperSap עוד לא יודע להציג, ולכן אי אפשר להגיש אותו מכאן.|This form has a field that SuperSap cannot show yet, so it cannot be submitted from here.|في هذا النموذج حقل لا يستطيع SuperSap عرضه بعد، لذلك لا يمكن تقديمه من هنا.|В этой форме есть поле, которое SuperSap пока не умеет показывать, поэтому подать её отсюда нельзя.|Ce formulaire contient un champ que SuperSap ne sait pas encore afficher ; il ne peut pas être envoyé d’ici.
+בטופס הזה יש שדה ש-CrackPie עוד לא יודע להציג, ולכן אי אפשר להגיש אותו מכאן.|This form has a field that CrackPie cannot show yet, so it cannot be submitted from here.|في هذا النموذج حقل لا يستطيع CrackPie عرضه بعد، لذلك لا يمكن تقديمه من هنا.|В этой форме есть поле, которое CrackPie пока не умеет показывать, поэтому подать её отсюда нельзя.|Ce formulaire contient un champ que CrackPie ne sait pas encore afficher ; il ne peut pas être envoyé d’ici.
 אחת הרשימות לא נטענה. אפשר לבחור שוב.|One of the lists did not load. Please choose again.|إحدى القوائم لم تُحمَّل. يمكن الاختيار من جديد.|Один из списков не загрузился. Выберите снова.|Une des listes n’a pas été chargée. Choisissez à nouveau.
 חובה לצרף קובץ.|A file is required.|يجب إرفاق ملف.|Необходимо приложить файл.|Un fichier est obligatoire.
 הקבצים יישלחו ל-SAP יחד עם הבקשה, אחרי האישור שלך.|The files will be sent to SAP with the request, after you confirm.|ستُرسل الملفات إلى SAP مع الطلب بعد تأكيدك.|Файлы уйдут в SAP вместе с заявлением после вашего подтверждения.|Les fichiers seront envoyés à SAP avec la demande, après votre confirmation.
@@ -509,7 +539,7 @@ SAP לא פתח כרגע תקופה להגשת הבקשה הזאת.|SAP has no o
 חזרה לברירת המחדל|Back to the default|العودة إلى الوضع الافتراضي|Вернуть по умолчанию|Revenir aux réglages par défaut
 שמות הקיצורים|Names of the shortcuts|أسماء الاختصارات|Названия ярлыков|Noms des raccourcis
 שם הקיצור {0}|Name of the shortcut {0}|اسم الاختصار {0}|Название ярлыка {0}|Nom du raccourci {0}
-נפתח בתוך SuperSap|Opens inside SuperSap|يُفتح داخل SuperSap|Откроется внутри SuperSap|S’ouvre dans SuperSap
+נפתח בתוך CrackPie|Opens inside CrackPie|يُفتح داخل CrackPie|Откроется внутри CrackPie|S’ouvre dans CrackPie
 הכול חזר לברירת המחדל.|Everything is back to the default.|عاد كل شيء إلى الوضع الافتراضي.|Всё возвращено к значениям по умолчанию.|Tout est revenu aux réglages par défaut.
 ההתאמה שלך חזרה.|Your arrangement is back.|عاد تخصيصك.|Ваша настройка возвращена.|Votre disposition est rétablie.
 הוספת {0} לסרגל הצד|Add {0} to the side bar|إضافة {0} إلى الشريط الجانبي|Добавить на боковую панель: {0}|Ajouter {0} à la barre latérale
@@ -517,11 +547,11 @@ SAP לא פתח כרגע תקופה להגשת הבקשה הזאת.|SAP has no o
 הוספת {0} למסך הקורסים|Add {0} to the courses screen|إضافة {0} إلى شاشة المساقات|Добавить на экран курсов: {0}|Ajouter {0} à l’écran des cours
 גוררים את הכפתורים בסרגל הצד ואת הסיווגים בסרגל העליון למקום שנוח לך. איקס מסיר, ומכאן אפשר להחזיר. הכול נשמר לבד, בדפדפן הזה בלבד.|Drag the buttons in the side bar and the categories in the top bar to where you like them. The X removes, and from here they can return. Everything is saved by itself, in this browser only.|اسحبوا الأزرار في الشريط الجانبي والتصنيفات في الشريط العلوي إلى المكان المريح. علامة X تزيل، ومن هنا يمكن الإعادة. كل شيء يُحفظ تلقائيًا في هذا المتصفح فقط.|Перетаскивайте кнопки боковой панели и категории верхней куда удобно. Крестик убирает, а отсюда можно вернуть. Всё сохраняется само, только в этом браузере.|Glissez les boutons de la barre latérale et les catégories de la barre du haut où vous voulez. La croix retire, et tout peut revenir d’ici. Tout est enregistré, dans ce navigateur uniquement.
 חסר לך משהו מ-SAP?|Missing something from SAP?|ينقصك شيء من SAP؟|Чего-то не хватает из SAP?|Il manque quelque chose de SAP ?
-SuperSap יזוז הצידה. לוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.|SuperSap will step aside. Press what you want in SAP, and it is added to the side bar.|سيتنحّى SuperSap جانبًا. انقروا في SAP على ما تريدون، فيُضاف إلى الشريط الجانبي.|SuperSap отойдёт в сторону. Нажмите в SAP на нужное, и оно появится на боковой панели.|SuperSap s’écarte. Touchez dans SAP ce que vous voulez : c’est ajouté à la barre latérale.
-SuperSap יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצים על מה שרוצים, והוא יתווסף לסרגל הצד בעיצוב של SuperSap.|SuperSap will step aside. In SAP, hold Shift or Ctrl and press what you want, and it is added to the side bar in SuperSap’s design.|سيتنحّى SuperSap جانبًا. في SAP اضغطوا مع الاستمرار على Shift أو Ctrl وانقروا ما تريدون، فيُضاف إلى الشريط الجانبي بتصميم SuperSap.|SuperSap отойдёт в сторону. В SAP удерживайте Shift или Ctrl и нажмите на нужное: оно появится на боковой панели в оформлении SuperSap.|SuperSap s’écarte. Dans SAP, maintenez Shift ou Ctrl et cliquez sur ce que vous voulez : c’est ajouté à la barre latérale, dans le style de SuperSap.
+CrackPie יזוז הצידה. לוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.|CrackPie will step aside. Press what you want in SAP, and it is added to the side bar.|سيتنحّى CrackPie جانبًا. انقروا في SAP على ما تريدون، فيُضاف إلى الشريط الجانبي.|CrackPie отойдёт в сторону. Нажмите в SAP на нужное, и оно появится на боковой панели.|CrackPie s’écarte. Touchez dans SAP ce que vous voulez : c’est ajouté à la barre latérale.
+CrackPie יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצים על מה שרוצים, והוא יתווסף לסרגל הצד בעיצוב של CrackPie.|CrackPie will step aside. In SAP, hold Shift or Ctrl and press what you want, and it is added to the side bar in CrackPie’s design.|سيتنحّى CrackPie جانبًا. في SAP اضغطوا مع الاستمرار على Shift أو Ctrl وانقروا ما تريدون، فيُضاف إلى الشريط الجانبي بتصميم CrackPie.|CrackPie отойдёт в сторону. В SAP удерживайте Shift или Ctrl и нажмите на нужное: оно появится на боковой панели в оформлении CrackPie.|CrackPie s’écarte. Dans SAP, maintenez Shift ou Ctrl et cliquez sur ce que vous voulez : c’est ajouté à la barre latérale, dans le style de CrackPie.
 מחזיקים Shift או Ctrl, ולוחצים על מה שרוצים להוסיף|Hold Shift or Ctrl, and press what you want to add|اضغطوا مع الاستمرار على Shift أو Ctrl، ثم انقروا ما تريدون إضافته|Удерживайте Shift или Ctrl и нажмите на то, что хотите добавить|Maintenez Shift ou Ctrl et cliquez sur ce que vous voulez ajouter
 לחיצה רגילה עובדת ב-SAP כמו תמיד, כך שאפשר להגיע לכל מסך. המסגרת מראה מה יתווסף.|An ordinary press works in SAP as always, so you can reach every screen. The frame shows what will be added.|النقر العادي يعمل في SAP كالمعتاد، فيمكن الوصول إلى كل شاشة. الإطار يبيّن ما ستتم إضافته.|Обычное нажатие работает в SAP как всегда, так что доступен любой экран. Рамка показывает, что будет добавлено.|Un clic ordinaire fonctionne dans SAP comme toujours, pour atteindre chaque écran. Le cadre montre ce qui sera ajouté.
-חיפוש ב-SuperSap|Search in SuperSap|البحث في SuperSap|Поиск в SuperSap|Rechercher dans SuperSap
+חיפוש ב-CrackPie|Search in CrackPie|البحث في CrackPie|Поиск в CrackPie|Rechercher dans CrackPie
 חיפוש|Search|بحث|Поиск|Rechercher
 חיפוש: קורס, מבחן, בקשה, ציון או מסך|Search: a course, exam, request, grade or screen|بحث: مساق، امتحان، طلب، علامة أو شاشة|Поиск: курс, экзамен, заявление, оценка или экран|Rechercher : cours, examen, demande, note ou écran
 הגשת בקשה|Submit a request|تقديم طلب|Подать заявление|Déposer une demande
@@ -589,17 +619,43 @@ SuperSap יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצי
 המבחנים לא נטענו מ-SAP.|The exams did not load from SAP.|لم تُحمَّل الامتحانات من SAP.|Экзамены не загрузились из SAP.|Les examens n’ont pas été chargés depuis SAP.
 מביא את המבחנים...|Loading the exams...|يتم جلب الامتحانات...|Загружаю экзамены...|Chargement des examens...
 הגדרות|Settings|الإعدادات|Настройки|Réglages
-הקוד מהמכשיר השני|The code from the other device|الرمز من الجهاز الآخر|Код с другого устройства|Le code de l’autre appareil
-מדביקים כאן את הקוד|Paste the code here|الصقوا الرمز هنا|Вставьте код сюда|Collez le code ici
-הקוד הועתק. שולחים אותו לעצמך, ופותחים את המסך הזה במכשיר השני.|The code was copied. Send it to yourself, and open this screen on the other device.|نُسخ الرمز. أرسلوه لأنفسكم وافتحوا هذه الشاشة على الجهاز الآخر.|Код скопирован. Отправьте его себе и откройте этот экран на другом устройстве.|Le code est copié. Envoyez-le-vous et ouvrez cet écran sur l’autre appareil.
-הקוד מופיע בתיבה. מעתיקים אותו משם.|The code is in the box. Copy it from there.|الرمز في المربع. انسخوه من هناك.|Код в поле. Скопируйте его оттуда.|Le code est dans la case. Copiez-le de là.
-זה לא קוד שלם של SuperSap. מעתיקים אותו שוב במכשיר השני.|This is not a whole SuperSap code. Copy it again on the other device.|هذا ليس رمزًا كاملًا من SuperSap. انسخوه مجددًا من الجهاز الآخر.|Это неполный код SuperSap. Скопируйте его снова на другом устройстве.|Ce n’est pas un code SuperSap complet. Copiez-le à nouveau sur l’autre appareil.
-הנתונים עודכנו לפי המכשיר השני.|The data was updated from the other device.|حُدّثت المعطيات حسب الجهاز الآخر.|Данные обновлены с другого устройства.|Les données ont été mises à jour depuis l’autre appareil.
-אותם נתונים במחשב ובנייד|The same data on the computer and the phone|المعطيات نفسها على الحاسوب والهاتف|Одни данные на компьютере и телефоне|Les mêmes données sur l’ordinateur et le téléphone
-מה שמגיע מ-SAP זהה בשניהם. סיווגים, תיקוני מספרים, בחירת הקטלוג והקורסים שבתכנון נשמרים בכל מכשיר לחוד, ומעבירים אותם בקוד. הקוד לא נשלח לשום שרת של SuperSap.|What comes from SAP is the same on both. Categories, corrected numbers, the chosen catalogue and planned courses are kept on each device, and move with a code. The code is not sent to any SuperSap server.|ما يأتي من SAP متطابق على الجهازين. التصنيفات وتصحيح الأرقام واختيار الدليل والمساقات المخططة تُحفظ على كل جهاز على حدة وتُنقل برمز. لا يُرسل الرمز إلى أي خادم لـSuperSap.|Данные SAP одинаковы везде. Категории, исправленные числа, выбранный каталог и планируемые курсы хранятся на каждом устройстве отдельно и переносятся кодом. Код не отправляется ни на какой сервер SuperSap.|Ce qui vient de SAP est identique. Les catégories, les chiffres corrigés, le catalogue choisi et les cours prévus sont gardés sur chaque appareil et transférés par un code. Le code n’est envoyé à aucun serveur SuperSap.
-העתקת הקוד מכאן|Copy the code from here|نسخ الرمز من هنا|Скопировать код отсюда|Copier le code d’ici
-העדכון מחליף את מה ששמור במכשיר הזה. סידור המסכים לא משתנה.|The update replaces what is kept on this device. The arrangement of the screens does not change.|يستبدل التحديث ما هو محفوظ على هذا الجهاز. ترتيب الشاشات لا يتغيّر.|Обновление заменит сохранённое на этом устройстве. Порядок экранов не изменится.|La mise à jour remplace ce qui est gardé sur cet appareil. La disposition des écrans ne change pas.
-עדכון המכשיר הזה|Update this device|تحديث هذا الجهاز|Обновить это устройство|Mettre à jour cet appareil
+אותם נתונים בכל המכשירים|The same data on every device|البيانات نفسها على كل الأجهزة|Одни данные на всех устройствах|Les mêmes données sur tous les appareils
+סורקים קוד פעם אחת, ומאז מערכת השעות שתכננת וחלוקת הנק"ז מתעדכנות לבד במחשב, בנייד ובטאבלט. ציונים ופרטים אישיים לא עוברים.|Scan a code once, and from then on the timetable you planned and the division of credits update by themselves on the computer, phone and tablet. Grades and personal details are not transferred.|امسح الرمز مرة واحدة، ومن ثم يتحدّث الجدول الذي خططته وتوزيع النقاط تلقائيًا على الحاسوب والهاتف والجهاز اللوحي. لا تُنقل العلامات ولا التفاصيل الشخصية.|Отсканируйте код один раз, и запланированное расписание и распределение баллов будут обновляться сами на компьютере, телефоне и планшете. Оценки и личные данные не передаются.|Scannez un code une seule fois, puis l’emploi du temps prévu et la répartition des crédits se mettent à jour seuls sur l’ordinateur, le téléphone et la tablette. Ni notes ni données personnelles ne sont transférées.
+המכשיר מחובר, ומערכת השעות וחלוקת הנק"ז מתעדכנות לבד.|This device is connected, and the timetable and the division of credits update by themselves.|الجهاز متصل، والجدول وتوزيع النقاط يتحدّثان تلقائيًا.|Устройство подключено, расписание и распределение баллов обновляются сами.|Cet appareil est connecté : l’emploi du temps et la répartition des crédits se mettent à jour seuls.
+השינויים האחרונים עוד לא הועברו. זה ימשיך לבד כשיהיה חיבור.|The latest changes were not transferred yet. This continues by itself when there is a connection.|لم تُنقل التغييرات الأخيرة بعد. سيستمر ذلك تلقائيًا عند توفر الاتصال.|Последние изменения ещё не переданы. Это продолжится само, когда появится связь.|Les derniers changements ne sont pas encore transférés. Cela reprendra seul avec la connexion.
+המכשירים נותקו. מערכת השעות וחלוקת הנק"ז שכאן נשארו, ואפשר לחבר שוב.|The devices were disconnected. The timetable and the division of credits here stayed, and you can connect again.|فُصلت الأجهزة. بقي الجدول وتوزيع النقاط هنا، ويمكن الربط من جديد.|Устройства отключены. Расписание и распределение баллов здесь сохранились, можно подключить снова.|Les appareils ont été déconnectés. L’emploi du temps et la répartition des crédits sont restés ici et vous pouvez reconnecter.
+חיבור נייד או טאבלט|Connect a phone or tablet|ربط هاتف أو جهاز لوحي|Подключить телефон или планшет|Connecter un téléphone ou une tablette
+חיבור מכשיר נוסף|Connect another device|ربط جهاز آخر|Подключить ещё устройство|Connecter un autre appareil
+חיבור למחשב|Connect to the computer|الربط بالحاسوب|Подключить к компьютеру|Connecter à l’ordinateur
+ניתוק|Disconnect|فصل|Отключить|Déconnecter
+ניתוק הסנכרון|Disconnect the sync|فصل المزامنة|Отключение синхронизации|Déconnecter la synchronisation
+מערכת השעות וחלוקת הנק"ז שבמכשיר הזה נשארות בכל מקרה.|The timetable and the division of credits on this device stay in any case.|يبقى الجدول وتوزيع النقاط على هذا الجهاز في كل الأحوال.|Расписание и распределение баллов на этом устройстве останутся в любом случае.|L’emploi du temps et la répartition des crédits de cet appareil restent dans tous les cas.
+ניתוק המכשיר הזה|Disconnect this device|فصل هذا الجهاز|Отключить это устройство|Déconnecter cet appareil
+ניתוק כולם ומחיקת העותק|Disconnect all and delete the copy|فصل الجميع وحذف النسخة|Отключить все и удалить копию|Tout déconnecter et supprimer la copie
+המחיקה נכשלה. בודקים את החיבור לאינטרנט ומנסים שוב.|Deleting failed. Check the internet connection and try again.|فشل الحذف. تحقق من الاتصال بالإنترنت وحاول مجددًا.|Не удалось удалить. Проверьте подключение к интернету и попробуйте снова.|La suppression a échoué. Vérifiez la connexion internet et réessayez.
+מכין את הקוד...|Preparing the code...|يُحضَّر الرمز...|Готовлю код...|Préparation du code...
+לא הצלחתי להכין קוד. בודקים את החיבור לאינטרנט ומנסים שוב.|The code could not be prepared. Check the internet connection and try again.|تعذّر تحضير الرمز. تحقق من الاتصال بالإنترنت وحاول مجددًا.|Не удалось подготовить код. Проверьте подключение к интернету и попробуйте снова.|Impossible de préparer le code. Vérifiez la connexion internet et réessayez.
+בנייד או בטאבלט פותחים את CrackPie, נכנסים ל"הגדרות", לוחצים "חיבור למחשב" וסורקים:|On the phone or tablet, open CrackPie, go to “Settings”, press “Connect to the computer” and scan:|على الهاتف أو الجهاز اللوحي افتح CrackPie، وادخل إلى "الإعدادات"، واضغط "الربط بالحاسوب" وامسح:|На телефоне или планшете откройте CrackPie, зайдите в «Настройки», нажмите «Подключить к компьютеру» и отсканируйте:|Sur le téléphone ou la tablette, ouvrez CrackPie, allez dans « Réglages », appuyez sur « Connecter à l’ordinateur » et scannez :
+קוד לסריקה|Code to scan|رمز للمسح|Код для сканирования|Code à scanner
+הקוד פותח את מערכת השעות וחלוקת הנק"ז שלך, לכן לא שולחים אותו לאחרים.|The code opens your timetable and division of credits, so do not send it to others.|يفتح الرمز جدولك وتوزيع نقاطك، لذلك لا ترسله إلى آخرين.|Код открывает ваше расписание и распределение баллов, поэтому не отправляйте его другим.|Le code ouvre votre emploi du temps et votre répartition des crédits, ne l’envoyez donc à personne.
+העתקת הקישור|Copy the link|نسخ الرابط|Скопировать ссылку|Copier le lien
+הקישור הועתק.|The link was copied.|نُسخ الرابط.|Ссылка скопирована.|Le lien a été copié.
+ההעתקה נחסמה. סורקים את הקוד.|Copying was blocked. Scan the code.|حُظر النسخ. امسح الرمز.|Копирование заблокировано. Отсканируйте код.|La copie a été bloquée. Scannez le code.
+המכשיר חובר. מעכשיו מערכת השעות וחלוקת הנק"ז מתעדכנות לבד בכל המכשירים.|The device is connected. From now on the timetable and the division of credits update by themselves on every device.|رُبط الجهاز. من الآن يتحدّث الجدول وتوزيع النقاط تلقائيًا على كل الأجهزة.|Устройство подключено. Теперь расписание и распределение баллов обновляются сами на всех устройствах.|L’appareil est connecté. Désormais, l’emploi du temps et la répartition des crédits se mettent à jour seuls sur tous les appareils.
+במחשב פותחים את "הנק"ז שלי", לוחצים "חיבור נייד או טאבלט", ומכוונים את המצלמה לקוד.|On the computer, open “My credits”, press “Connect a phone or tablet”, and point the camera at the code.|على الحاسوب افتح "نقاطي"، واضغط "ربط هاتف أو جهاز لوحي"، ووجّه الكاميرا إلى الرمز.|На компьютере откройте «Мои баллы», нажмите «Подключить телефон или планшет» и наведите камеру на код.|Sur l’ordinateur, ouvrez « Mes crédits », appuyez sur « Connecter un téléphone ou une tablette » et pointez l’appareil photo vers le code.
+המצלמה|Camera|الكاميرا|Камера|Appareil photo
+מחבר...|Connecting...|يربط...|Подключаю...|Connexion...
+הקוד הזה כבר לא בתוקף. פותחים קוד חדש במחשב.|This code is no longer valid. Open a new code on the computer.|لم يعد هذا الرمز صالحًا. افتح رمزًا جديدًا على الحاسوب.|Этот код больше не действует. Откройте новый код на компьютере.|Ce code n’est plus valable. Ouvrez un nouveau code sur l’ordinateur.
+החיבור נכשל. בודקים את החיבור לאינטרנט ומנסים שוב.|Connecting failed. Check the internet connection and try again.|فشل الربط. تحقق من الاتصال بالإنترنت وحاول مجددًا.|Не удалось подключить. Проверьте подключение к интернету и попробуйте снова.|La connexion a échoué. Vérifiez la connexion internet et réessayez.
+הקישור מהמחשב|The link from the computer|الرابط من الحاسوب|Ссылка с компьютера|Le lien de l’ordinateur
+מדביקים כאן את הקישור|Paste the link here|الصق الرابط هنا|Вставьте ссылку сюда|Collez le lien ici
+לא נמצא קישור בלוח. אפשר להדביק אותו בתיבה.|No link was found in the clipboard. You can paste it in the box.|لم يُعثر على رابط في الحافظة. يمكن لصقه في المربع.|Ссылка в буфере не найдена. Её можно вставить в поле.|Aucun lien dans le presse-papiers. Vous pouvez le coller dans le champ.
+צילום הקוד|Photograph the code|تصوير الرمز|Сфотографировать код|Photographier le code
+הדבקת הקישור|Paste the link|لصق الرابط|Вставить ссылку|Coller le lien
+קורא את הקוד...|Reading the code...|يقرأ الرمز...|Читаю код...|Lecture du code...
+לא מצאתי את הקוד בתמונה. מצלמים מקרוב, כשכל הקוד בפנים.|The code was not found in the picture. Take it from close up, with the whole code inside.|لم يُعثر على الرمز في الصورة. صوّره عن قرب بحيث يظهر كاملًا.|Код на снимке не найден. Снимите ближе, чтобы код был виден целиком.|Code introuvable sur la photo. Prenez-la de près, avec le code en entier.
+לא הצלחתי לקרוא את התמונה. אפשר להעתיק את הקישור במחשב ולהדביק אותו כאן.|The picture could not be read. You can copy the link on the computer and paste it here.|تعذّرت قراءة الصورة. يمكن نسخ الرابط على الحاسوب ولصقه هنا.|Не удалось прочитать снимок. Можно скопировать ссылку на компьютере и вставить её здесь.|La photo n’a pas pu être lue. Vous pouvez copier le lien sur l’ordinateur et le coller ici.
+המצלמה לא נפתחה כאן. אפשר לצלם את הקוד, או להעתיק את הקישור במחשב ולהדביק אותו.|The camera did not open here. You can photograph the code, or copy the link on the computer and paste it.|لم تُفتح الكاميرا هنا. يمكن تصوير الرمز، أو نسخ الرابط على الحاسوب ولصقه.|Камера здесь не открылась. Можно сфотографировать код или скопировать ссылку на компьютере и вставить её.|L’appareil photo ne s’est pas ouvert ici. Vous pouvez photographier le code, ou copier le lien sur l’ordinateur et le coller.
 נעיצת הקורסים מצ'יזפורק|Pin the courses from CheeseFork|تثبيت المساقات من CheeseFork|Закрепить курсы из CheeseFork|Épingler les cours de CheeseFork
 נעיצת כולם|Pin all|تثبيت الكل|Закрепить все|Tout épingler
 הקורסים יישמרו ברשימת הפריטים שנבחרו ב-SAP, ל{0}. נעיצה היא לא רישום.|The courses will be kept in the selected items in SAP, for {0}. Pinning is not registration.|ستُحفظ المساقات في قائمة العناصر المختارة في SAP، لـ{0}. التثبيت ليس تسجيلًا.|Курсы сохранятся в списке выбранного в SAP ({0}). Закрепление — это не запись.|Les cours seront gardés dans les éléments sélectionnés de SAP ({0}). Épingler n’est pas s’inscrire.
@@ -651,7 +707,7 @@ SAP לא אישר לשלוח פעולות כרגע. אפשר לרענן את ה�
 התקבל דף במקום תשובה מ-SAP. ייתכן שהחיבור פג, לכן כדאי לרענן ולבדוק את המצב לפני ניסיון נוסף.|A page came instead of an answer from SAP. The session may have expired, so refresh and check the status before trying again.|وصلت صفحة بدل رد من SAP. ربما انتهى الاتصال، لذلك يُستحسن التحديث وفحص الحالة قبل محاولة أخرى.|Вместо ответа SAP пришла страница. Возможно, сеанс истёк: обновите и проверьте состояние перед повтором.|Une page est arrivée au lieu d’une réponse de SAP. La session a peut-être expiré : actualisez et vérifiez avant de réessayer.
 חסר מזהה של הרישום ב-SAP. אפשר לרענן ולנסות שוב. לא נשלח דבר.|The registration’s id in SAP is missing. Refresh and try again. Nothing was sent.|معرّف التسجيل في SAP ناقص. يمكن التحديث والمحاولة مجددًا. لم يُرسل شيء.|Нет идентификатора записи в SAP. Обновите и попробуйте снова. Ничего не отправлено.|L’identifiant de l’inscription manque dans SAP. Actualisez et réessayez. Rien n’a été envoyé.
 לפי SAP אין לך תוכנית לימודים פעילה בסמסטר הזה, ולכן אי אפשר להירשם. לא נשלח דבר.|By SAP you have no active study programme in this semester, so registration is not possible. Nothing was sent.|حسب SAP لا يوجد لك برنامج دراسة فعّال في هذا الفصل، لذلك لا يمكن التسجيل. لم يُرسل شيء.|По данным SAP у вас нет активной программы в этом семестре, поэтому записаться нельзя. Ничего не отправлено.|Selon SAP, vous n’avez pas de programme actif ce semestre ; l’inscription est impossible. Rien n’a été envoyé.
-יש לך יותר מתוכנית לימודים אחת, והרישום דורש לבחור ביניהן. SuperSap עוד לא תומך בזה. לא נשלח דבר.|You have more than one study programme, and registration requires choosing between them. SuperSap does not support this yet. Nothing was sent.|لديك أكثر من برنامج دراسة والتسجيل يتطلب الاختيار بينها. SuperSap لا يدعم ذلك بعد. لم يُرسل شيء.|У вас несколько программ, и при записи нужно выбрать одну. SuperSap пока этого не умеет. Ничего не отправлено.|Vous avez plusieurs programmes et l’inscription exige d’en choisir un. SuperSap ne le permet pas encore. Rien n’a été envoyé.
+יש לך יותר מתוכנית לימודים אחת, והרישום דורש לבחור ביניהן. CrackPie עוד לא תומך בזה. לא נשלח דבר.|You have more than one study programme, and registration requires choosing between them. CrackPie does not support this yet. Nothing was sent.|لديك أكثر من برنامج دراسة والتسجيل يتطلب الاختيار بينها. CrackPie لا يدعم ذلك بعد. لم يُرسل شيء.|У вас несколько программ, и при записи нужно выбрать одну. CrackPie пока этого не умеет. Ничего не отправлено.|Vous avez plusieurs programmes et l’inscription exige d’en choisir un. CrackPie ne le permet pas encore. Rien n’a été envoyé.
 SAP לא אישר את הפעולה. כדאי לבדוק את המצב לפני ניסיון נוסף.|SAP did not confirm the action. Check the status before trying again.|لم يؤكد SAP العملية. يُستحسن فحص الحالة قبل محاولة أخرى.|SAP не подтвердил действие. Проверьте состояние перед повтором.|SAP n’a pas confirmé l’action. Vérifiez avant de réessayer.
 SAP קיבל את הבקשה, אבל הקורס עדיין נעוץ.|SAP accepted the request, but the course is still pinned.|قبل SAP الطلب لكن المساق ما زال مثبّتًا.|SAP принял запрос, но курс всё ещё закреплён.|SAP a accepté la demande, mais le cours est toujours épinglé.
 SAP לא ענה כשפתחתי את הטופס. לא הוגש דבר, ואפשר לנסות שוב.|SAP did not answer when the form was opened. Nothing was submitted, and you can try again.|لم يستجب SAP عند فتح النموذج. لم يُقدَّم شيء ويمكن المحاولة مجددًا.|SAP не ответил при открытии формы. Ничего не подано, можно попробовать снова.|SAP n’a pas répondu à l’ouverture du formulaire. Rien n’a été envoyé, vous pouvez réessayer.
@@ -730,7 +786,6 @@ SAP לא קיבל את הקובץ.|SAP did not accept the file.|لم يقبل SA
 רענון הנתונים מ-SAP|Refresh the data from SAP|تحديث البيانات من SAP|Обновить данные из SAP|Actualiser les données de SAP
 רענון|Refresh|تحديث|Обновить|Actualiser
 פתיחה באתר הציונים|Open on the grades site|فتح في موقع العلامات|Открыть на сайте оценок|Ouvrir sur le site de notes
-הציון בכל קורס, לפי סמסטר|The grade in every course, by semester|العلامة في كل مساق، حسب الفصل|Оценка по каждому курсу, по семестрам|La note de chaque cours, par semestre
 חיובים ותשלומים|Charges and payments|الرسوم والمدفوعات|Начисления и платежи|Frais et paiements
 סוג החיובים|Kind of charges|نوع الرسوم|Вид начислений|Type de frais
 טכניון|Technion|التخنيون|Технион|Technion
@@ -756,7 +811,7 @@ SAP לא קיבל את הקובץ.|SAP did not accept the file.|لم يقبل SA
 שליחה להדפסה|Send to print|إرسال للطباعة|Отправить на печать|Envoyer à l’impression
 צירוף קבצים|Attach files|إرفاق ملفات|Приложить файлы|Joindre des fichiers
 מספר תעודת זהות|ID number|رقم الهوية|Номер удостоверения личности|Numéro d’identité
-המייל יוצא מהתיבה שלך, ובמדפסת מזהים אותו לפי תעודת הזהות שבנושא. SuperSap לא שומר אותה ולא את הקבצים.|The email goes out from your own mailbox, and the printer finds it by the ID number in the subject. SuperSap keeps neither it nor the files.|يخرج البريد من صندوقكم، والطابعة تتعرف عليه برقم الهوية في الموضوع. لا يحفظ SuperSap الرقم ولا الملفات.|Письмо уходит из вашего ящика, а принтер находит его по номеру в теме. SuperSap не хранит ни номер, ни файлы.|L’e-mail part de votre boîte, et l’imprimante le retrouve par le numéro en objet. SuperSap ne garde ni le numéro ni les fichiers.
+המייל יוצא מהתיבה שלך, ובמדפסת מזהים אותו לפי תעודת הזהות שבנושא. CrackPie לא שומר אותה ולא את הקבצים.|The email goes out from your own mailbox, and the printer finds it by the ID number in the subject. CrackPie keeps neither it nor the files.|يخرج البريد من صندوقكم، والطابعة تتعرف عليه برقم الهوية في الموضوع. لا يحفظ CrackPie الرقم ولا الملفات.|Письмо уходит из вашего ящика, а принтер находит его по номеру в теме. CrackPie не хранит ни номер, ни файлы.|L’e-mail part de votre boîte, et l’imprimante le retrouve par le numéro en objet. CrackPie ne garde ni le numéro ni les fichiers.
 במדפסת|At the printer|عند الطابعة|У принтера|À l’imprimante
 בוחרים בשחרור להדפסה.|Choose to release a print.|اختاروا تحرير الطباعة.|Выберите выпуск печати.|Choisissez de libérer l’impression.
 מקלידים את מספר תעודת הזהות, ובוחרים את הקובץ.|Type the ID number, and choose the file.|اكتبوا رقم الهوية واختاروا الملف.|Введите номер удостоверения и выберите файл.|Tapez le numéro d’identité et choisissez le fichier.
@@ -820,7 +875,7 @@ SAP לא קיבל את הקובץ.|SAP did not accept the file.|لم يقبل SA
 אפשר לשאול במשרד אישורי הכניסה: {0}|You can ask the entry permits office: {0}|يمكن السؤال في مكتب تصاريح الدخول: {0}|Можно спросить в отделе пропусков: {0}|Vous pouvez demander au bureau des permis d’entrée : {0}
 לא הצלחתי להשלים את הטופס מול יחידת הביטחון, והבקשה לא נשלחה. אפשר לנסות שוב.|The form could not be completed with the security unit, and the request was not sent. You can try again.|تعذّر إكمال النموذج لدى وحدة الأمن، ولم يُرسل الطلب. يمكن المحاولة مجددًا.|Не удалось заполнить форму службы безопасности, заявка не отправлена. Можно попробовать снова.|Le formulaire n’a pas pu être complété auprès de l’unité de sécurité, et la demande n’est pas partie. Vous pouvez réessayer.
 להמשך באתר של יחידת הביטחון|Continue on the security unit’s site|المتابعة في موقع وحدة الأمن|Продолжить на сайте службы безопасности|Continuer sur le site de l’unité de sécurité
-בטופס יש שאלה ש-SuperSap עוד לא יודע להציג, ולכן צריך למלא אותו באתר.|The form has a question SuperSap cannot show yet, so it has to be filled in on the site.|في النموذج سؤال لا يستطيع SuperSap عرضه بعد، لذلك يجب تعبئته في الموقع.|В форме есть вопрос, который SuperSap пока не умеет показывать, поэтому заполните её на сайте.|Le formulaire contient une question que SuperSap ne sait pas encore afficher ; il faut le remplir sur le site.
+בטופס יש שאלה ש-CrackPie עוד לא יודע להציג, ולכן צריך למלא אותו באתר.|The form has a question CrackPie cannot show yet, so it has to be filled in on the site.|في النموذج سؤال لا يستطيع CrackPie عرضه بعد، لذلك يجب تعبئته في الموقع.|В форме есть вопрос, который CrackPie пока не умеет показывать, поэтому заполните её на сайте.|Le formulaire contient une question que CrackPie ne sait pas encore afficher ; il faut le remplir sur le site.
 פתיחת הטופס|Open the form|فتح النموذج|Открыть форму|Ouvrir le formulaire
 הטופס באתר|The form on the site|النموذج في الموقع|Форма на сайте|Le formulaire sur le site
 מביא את הטופס מיחידת הביטחון...|Bringing the form from the security unit...|يجلب النموذج من وحدة الأمن...|Загружаю форму службы безопасности...|Chargement du formulaire de l’unité de sécurité...
@@ -1028,6 +1083,7 @@ SAP לא מציג לך כרגע תוכנית לימודים, ולכן אי אפ�
 האתר BookMe דורש את ההתחברות של הטכניון. הוא ייפתח בחלון קטן. אחרי שמתחברים סוגרים את החלון, ו-BookMe יופיע כאן.|BookMe needs the Technion sign-in. It opens in a small window. After signing in, close the window and BookMe will appear here.|يتطلب BookMe تسجيل الدخول الخاص بالتخنيون. سيُفتح في نافذة صغيرة. بعد تسجيل الدخول أغلق النافذة وسيظهر BookMe هنا.|Для BookMe нужен вход Техниона. Он откроется в небольшом окне. После входа закройте окно, и BookMe появится здесь.|BookMe demande la connexion du Technion. Il s’ouvre dans une petite fenêtre. Une fois connecté, fermez-la et BookMe s’affichera ici.
 התחברות ל-BookMe|Sign in to BookMe|تسجيل الدخول إلى BookMe|Войти в BookMe|Se connecter à BookMe
 פותח את BookMe...|Opening BookMe...|يتم فتح BookMe...|Открываю BookMe...|Ouverture de BookMe...
+התצוגה הנוחה של CrackPie אינה זמינה בדף הזה באייפון, באייפד ובאנדרואיד, ולכן מוצג כאן האתר של BookMe עצמו. היא זמינה במחשב, עם התוסף.|CrackPie’s own view is not available on this page on iPhone, iPad and Android, so BookMe’s own site is shown here. It is available on a computer, with the extension.|عرض CrackPie المريح غير متاح في هذه الصفحة على iPhone وiPad وAndroid، لذلك يظهر هنا موقع BookMe نفسه. وهو متاح على الحاسوب مع الإضافة.|Удобный вид CrackPie на этой странице недоступен на iPhone, iPad и Android, поэтому здесь показан сам сайт BookMe. Он доступен на компьютере, с расширением.|L’affichage de CrackPie n’est pas disponible sur cette page sur iPhone, iPad et Android : le site BookMe lui-même est donc affiché ici. Il est disponible sur ordinateur, avec l’extension.
 המסך ריק או חסום? צריך להתחבר שוב.|Is the screen empty or blocked? Sign in again.|هل الشاشة فارغة أو محجوبة؟ يجب تسجيل الدخول مجددًا.|Экран пуст или заблокирован? Войдите снова.|L’écran est vide ou bloqué ? Reconnectez-vous.
 בודק אם BookMe זמין מהרשת שלך...|Checking whether BookMe is available from your network...|يتم التحقق مما إذا كان BookMe متاحًا من شبكتك...|Проверяю, доступен ли BookMe из вашей сети...|Vérification de l’accès à BookMe depuis votre réseau...
 BookMe זמין רק מהרשת של הטכניון|BookMe is available only from the Technion network|BookMe متاح فقط من شبكة التخنيون|BookMe доступен только из сети Техниона|BookMe n’est accessible que depuis le réseau du Technion
@@ -1245,8 +1301,121 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
 לוחצים על בניין כדי לראות את שמו ואת החניה הקרובה. גוררים כדי לזוז.|Press a building to see its name and the parking nearby. Drag to move.|اضغط على مبنى لرؤية اسمه والمواقف القريبة. اسحب للتحرك.|Нажмите на здание, чтобы увидеть название и парковку рядом. Перетаскивайте, чтобы двигаться.|Touchez un bâtiment pour voir son nom et les parkings proches. Glissez pour vous déplacer.
 הבניין הזה נמצא מחוץ לקמפוס, ולכן הוא מופיע רק בגוגל מפות.|This building is outside the campus, so it is shown on Google Maps only.|هذا المبنى خارج الحرم، لذلك يظهر في خرائط جوجل فقط.|Это здание вне кампуса, поэтому оно есть только в Google Картах.|Ce bâtiment est hors du campus et n’apparaît que sur Google Maps.
 נתוני החניה הם מהמפות הציבוריות של הטכניון, ועודכנו שם ב-2023. השילוט בשטח קובע.|Parking data comes from the Technion’s public maps, last updated there in 2023. The signs on site decide.|بيانات المواقف من خرائط التخنيون العامة، وحُدّثت هناك في 2023. اللافتات في الموقع هي المعتمدة.|Данные о парковках взяты из открытых карт Техниона, обновлённых в 2023 году. Верны знаки на месте.|Les données de parking viennent des plans publics du Technion, mis à jour en 2023. La signalisation sur place fait foi.
+הציון בכל קורס, הממוצע והמצב האקדמי|The grade in every course, the average and the academic standing|العلامة في كل مساق والمعدل والوضع الأكاديمي|Оценки по курсам, средний балл и академический статус|La note de chaque cours, la moyenne et la situation académique
+ממוצע מצטבר|Cumulative average|المعدل التراكمي|Общий средний балл|Moyenne cumulée
+לפי קורס אחד עם ציון|From one graded course|حسب مساق واحد بعلامة|По одному курсу с оценкой|D’après un cours noté
+לפי {0} קורסים עם ציון, {1} נק"ז|From {0} graded courses, {1} credits|حسب {0} مساقات بعلامة، {1} نقاط|По {0} курсам с оценкой, {1} з. е.|D’après {0} cours notés, {1} crédits
+חישוב של CrackPie: ממוצע משוקלל בנק"ז. ציון נכשל נספר, "עבר" לא, ובקורס שחזרו עליו קובע הציון האחרון.|Worked out by CrackPie: an average weighted by credits. A failing grade counts, a "pass" does not, and in a repeated course the last grade decides.|حساب من CrackPie: معدل موزون حسب النقاط. علامة الرسوب تُحسب، و"نجح" لا تُحسب، وفي مساق أُعيد تقرر العلامة الأخيرة.|Расчёт CrackPie: среднее, взвешенное по з. е. Неудовлетворительная оценка учитывается, «зачёт» нет, а в повторном курсе решает последняя оценка.|Calcul de CrackPie : moyenne pondérée par les crédits. Un échec compte, un « validé » non, et pour un cours repris la dernière note l’emporte.
+ממוצע הסמסטר: {0}|Semester average: {0}|معدل الفصل: {0}|Средний балл семестра: {0}|Moyenne du semestre : {0}
+מצטבר עד סופו: {0}|Cumulative to its end: {0}|التراكمي حتى نهايته: {0}|Общий к его концу: {0}|Cumulée à sa fin : {0}
+לא נספר בממוצע: יש ציון מאוחר יותר|not in the average: there is a later grade|لا يُحسب في المعدل: توجد علامة أحدث|не входит в средний балл: есть более поздняя оценка|hors moyenne : il y a une note plus récente
+מעלה את הממוצע ב-{0}|raises the average by {0}|يرفع المعدل بـ {0}|повышает средний балл на {0}|augmente la moyenne de {0}
+מוריד את הממוצע ב-{0}|lowers the average by {0}|يخفض المعدل بـ {0}|снижает средний балл на {0}|baisse la moyenne de {0}
+מצב אקדמי|Academic standing|الوضع الأكاديمي|Академический статус|Situation académique
+לפי הציונים ב-SAP, המצב האקדמי עלול להיחשב לא תקין|By the grades in SAP, the standing may count as irregular|حسب العلامات في SAP، قد يُعتبر الوضع الأكاديمي غير سليم|По оценкам в SAP статус может считаться неудовлетворительным|D’après les notes dans SAP, la situation peut être jugée irrégulière
+לא נמצאה בעיה במה שאפשר לבדוק לפי הציונים|No problem was found in what can be checked from the grades|لم توجد مشكلة فيما يمكن فحصه حسب العلامات|В том, что можно проверить по оценкам, проблем не найдено|Aucun problème dans ce qui peut être vérifié d’après les notes
+כדאי לבדוק|Worth checking|يُستحسن الفحص|Стоит проверить|À vérifier
+קורסים שהושלמו בהצלחה|Courses completed successfully|مساقات أُنجزت بنجاح|Успешно завершённые курсы|Cours réussis
+נק"ז בשני הסמסטרים הראשונים|Credits in the first two semesters|النقاط في الفصلين الأولين|З. е. за первые два семестра|Crédits des deux premiers semestres
+הסף: {0}|The minimum: {0}|الحد الأدنى: {0}|Минимум: {0}|Le minimum : {0}
+מתחת לסף|Below the minimum|تحت الحد الأدنى|Ниже минимума|Sous le minimum
+עומד בסף|Meets the minimum|يستوفي الحد الأدنى|Соответствует|Minimum atteint
+זה חישוב של CrackPie ולא הודעה של הטכניון, וההחלטה היא של הפקולטה. לא נבדקים כאן החובות בפיזיקה, באנגלית ובעברית, משך הלימודים ותוכנית שנקבעה בסמסטר קודם. למי שפטור מאנגלית, או שאין לו אנגלית בשנה הראשונה, הסף בשני הסמסטרים הראשונים הוא 24 נק"ז.|This is worked out by CrackPie and is not a notice from the Technion. The faculty decides. The duties in physics, English and Hebrew, the length of the studies and a programme set in an earlier semester are not checked here. For students exempt from English, or without English in the first year, the minimum in the first two semesters is 24 credits.|هذا حساب من CrackPie وليس إشعارًا من التخنيون، والقرار بيد الكلية. لا تُفحص هنا واجبات الفيزياء والإنجليزية والعبرية ومدة الدراسة وبرنامج حُدّد في فصل سابق. لمن أُعفي من الإنجليزية، أو ليست لديه إنجليزية في السنة الأولى، الحد الأدنى في الفصلين الأولين هو 24 نقطة.|Это расчёт CrackPie, а не уведомление Техниона. Решает факультет. Здесь не проверяются требования по физике, английскому и ивриту, длительность учёбы и план, установленный в прошлом семестре. Для освобождённых от английского или без английского на первом курсе минимум за первые два семестра составляет 24 з. е.|C’est un calcul de CrackPie et non un avis du Technion. La faculté décide. Les obligations en physique, en anglais et en hébreu, la durée des études et un programme fixé lors d’un semestre précédent ne sont pas vérifiés ici. Pour qui est dispensé d’anglais, ou n’en a pas en première année, le minimum des deux premiers semestres est de 24 crédits.
+איך זה עובד בטכניון|How it works at the Technion|كيف يعمل ذلك في التخنيون|Как это устроено в Технионе|Comment ça marche au Technion
+כדאי לבדוק את המצב האקדמי|Your academic standing is worth checking|يُستحسن فحص وضعك الأكاديمي|Стоит проверить академический статус|Votre situation académique est à vérifier
+לפי חישוב של CrackPie מהציונים ב-SAP. ההתראה מוצגת רק לך.|Worked out by CrackPie from the grades in SAP. Only you see this notice.|حسب حساب CrackPie من العلامات في SAP. يظهر هذا التنبيه لك فقط.|По расчёту CrackPie из оценок в SAP. Это уведомление видно только вам.|Calculé par CrackPie d’après les notes dans SAP. Vous seul voyez cet avis.
+לפרטים|Details|للتفاصيل|Подробнее|Détails
+התראה על המצב האקדמי|Notice about the academic standing|تنبيه بشأن الوضع الأكاديمي|Уведомление об академическом статусе|Avis sur la situation académique
+כיתות פנויות|Free classrooms|قاعات شاغرة|Свободные аудитории|Salles libres
+כיתות|Classrooms|قاعات|Аудитории|Salles
+כיתות בלי שיעור או מבחן, לפי יום ושעה|Classrooms with no lesson or exam, by day and hour|قاعات بلا درس أو امتحان، حسب اليوم والساعة|Аудитории без занятий и экзаменов, по дню и часу|Salles sans cours ni examen, par jour et heure
+כיתות שאין בהן שיעור או מבחן לפי SAP. הזמנה ב-BookMe, אירוע חד-פעמי או דלת נעולה לא רשומים שם, ואם מישהו צריך את הכיתה מפנים אותה.|Classrooms with no lesson or exam according to SAP. A booking on BookMe, a one-time event or a locked door are not written there, and whoever needs the room comes first.|قاعات ليس فيها درس أو امتحان حسب SAP. حجز في BookMe أو حدث لمرة واحدة أو باب مقفل غير مسجّلة هناك، وإذا احتاج أحد القاعة تُخلى له.|Аудитории без занятий и экзаменов по данным SAP. Бронирование в BookMe, разовое мероприятие или запертая дверь там не указаны, а если аудитория кому-то нужна, её освобождают.|Salles sans cours ni examen selon SAP. Une réservation sur BookMe, un événement ponctuel ou une porte fermée n’y figurent pas, et on laisse la salle à qui en a besoin.
+מביא את הסמסטרים מ-SAP...|Getting the semesters from SAP...|يتم جلب الفصول من SAP...|Загружаю семестры из SAP...|Chargement des semestres depuis SAP...
+מביא את השיעורים בכל הכיתות מ-SAP...|Getting the lessons in all the classrooms from SAP...|يتم جلب الدروس في كل القاعات من SAP...|Загружаю занятия во всех аудиториях из SAP...|Chargement des cours de toutes les salles depuis SAP...
+בודק גם את המבחנים...|Checking the exams too...|يتم فحص الامتحانات أيضًا...|Проверяю и экзамены...|Vérification des examens...
+לא הצלחתי לקבל את השיבוצים מ-SAP.|I could not get the room assignments from SAP.|تعذّر جلب توزيع القاعات من SAP.|Не удалось получить распределение аудиторий из SAP.|Impossible d’obtenir l’attribution des salles depuis SAP.
+אין פעילות בטכניון ביום הזה.|The Technion is closed on this day.|لا نشاط في التخنيون في هذا اليوم.|В этот день Технион закрыт.|Le Technion est fermé ce jour-là.
+אודיטוריום|Auditorium|قاعة محاضرات كبرى|Большой зал|Amphithéâtre
+{0} מקומות|{0} seats|{0} مقاعد|{0} мест|{0} places
+חדר {0}|Room {0}|غرفة {0}|Ауд. {0}|Salle {0}
+פנויה עד {0}|Free until {0}|شاغرة حتى {0}|Свободна до {0}|Libre jusqu’à {0}
+אין אחר כך שיעור או מבחן|No lesson or exam after that|لا درس أو امتحان بعد ذلك|Дальше нет занятий и экзаменов|Ni cours ni examen ensuite
+חלק מהכיתות לא נבדקו עד הסוף, ולכן הן לא מופיעות כאן או שהן עלולות להיות תפוסות.|Some classrooms could not be fully checked, so they are missing here or may be taken.|لم تُفحص بعض القاعات بالكامل، ولذلك لا تظهر هنا أو قد تكون مشغولة.|Часть аудиторий проверена не до конца, поэтому их здесь нет или они могут быть заняты.|Certaines salles n’ont pas pu être entièrement vérifiées : elles manquent ici ou peuvent être occupées.
+לא נמצאה כיתה פנויה. אפשר לנסות שעה אחרת, זמן קצר יותר או בניין אחר.|No free classroom was found. Try another hour, a shorter time or another building.|لم توجد قاعة شاغرة. يمكن تجربة ساعة أخرى أو مدة أقصر أو مبنى آخر.|Свободной аудитории не нашлось. Попробуйте другой час, меньшее время или другое здание.|Aucune salle libre. Essayez une autre heure, une durée plus courte ou un autre bâtiment.
+באיזה בניין|Which building|في أي مبنى|В каком здании|Quel bâtiment
+כל הבניינים|All buildings|كل المباني|Все здания|Tous les bâtiments
+כמה מקומות|How many seats|كم مقعدًا|Сколько мест|Combien de places
+{0} ומעלה|{0} or more|{0} فأكثر|{0} и больше|{0} ou plus
+עוד ב-BookMe: לא חדרי לימוד|Also on BookMe: not study rooms|أيضًا في BookMe: ليست غرف دراسة|Ещё в BookMe: не комнаты для учёбы|Aussi sur BookMe : pas des salles d’étude
+כאן מזמינים דברים אחרים, כמו חדר נגינה, פגישה או ציוד. לחלק מהם צריך הרשאה או אישור מהאחראים.|Here you book other things, such as a music room, a meeting or equipment. Some of them need a permission or an approval.|هنا تُحجز أشياء أخرى، مثل غرفة عزف أو لقاء أو معدات. بعضها يتطلب إذنًا أو موافقة من المسؤولين.|Здесь бронируют другое: музыкальную комнату, встречу или оборудование. Для части нужно разрешение или одобрение.|Ici on réserve autre chose : une salle de musique, un rendez-vous ou du matériel. Une partie exige une autorisation ou un accord.
+חדרי נגינה|Music rooms|غرف عزف|Музыкальные комнаты|Salles de musique
+פגישות ושירותים|Meetings and services|لقاءات وخدمات|Встречи и услуги|Rendez-vous et services
+אימון וספורט|Training and sports|تدريب ورياضة|Тренировки и спорт|Entraînement et sport
+אירועים|Events|فعاليات|Мероприятия|Événements
+מעבדות, ציוד ועוד|Labs, equipment and more|مختبرات ومعدات وغيرها|Лаборатории, оборудование и прочее|Laboratoires, matériel et autres
+פתיחת שאר ההזמנות|Open the other bookings|فتح بقية الحجوزات|Открыть остальное|Ouvrir les autres réservations
+חזרה לחדרי הלימוד|Back to the study rooms|العودة إلى غرف الدراسة|Назад к комнатам для учёбы|Retour aux salles d’étude
+מה להזמין|What to book|ماذا تحجز|Что забронировать|Que réserver
+אין כאן מה להזמין ביום הזה.|There is nothing to book here on this day.|لا يوجد ما يُحجز هنا في هذا اليوم.|В этот день здесь нечего бронировать.|Rien à réserver ici ce jour-là.
+לא הצלחתי לקרוא את הלוח הזה. אפשר להזמין אותו ב-BookMe עצמו.|I could not read this schedule. You can book it on BookMe itself.|تعذّرت قراءة هذا الجدول. يمكن الحجز في BookMe نفسه.|Не удалось прочитать это расписание. Забронировать можно в самом BookMe.|Impossible de lire ce planning. La réservation est possible sur BookMe même.
+מביא את הלוח מ-BookMe...|Getting the schedule from BookMe...|يتم جلب الجدول من BookMe...|Загружаю расписание из BookMe...|Chargement du planning depuis BookMe...
+ההזמנה נקלטה.|The booking was made.|تم الحجز.|Бронирование принято.|La réservation est faite.
+הגעתי|I have arrived|وصلت|Я на месте|Je suis arrivé
+נרשם שהגעת.|Your arrival was recorded.|سُجّل وصولك.|Ваш приход отмечен.|Votre arrivée est enregistrée.
+פרויקטים|Projects|المشاريع|Проекты|Projets
+פרויקטים שהמעבדות והפקולטות מציעות|Projects that labs and faculties offer|مشاريع تعرضها المختبرات والكليات|Проекты, которые предлагают лаборатории и факультеты|Projets proposés par les laboratoires et les facultés
+פתיחת אתר המעבדות|Open the labs’ site|فتح موقع المختبرات|Открыть сайт лабораторий|Ouvrir le site des laboratoires
+מעבדות הנדסת חשמל ומחשבים|Electrical and Computer Engineering labs|مختبرات الهندسة الكهربائية وهندسة الحاسوب|Лаборатории электротехники и компьютерной инженерии|Laboratoires de génie électrique et informatique
+פרויקטים א', ב' ומיוחד במעבדות ההתמחות. כדי לקחת פרויקט כותבים למנחה, והמעבדה רושמת אותך.|Projects A, B and special in the specialization labs. To take a project, write to the supervisor, and the lab registers you.|مشاريع أ وب والمشروع الخاص في مختبرات التخصص. لأخذ مشروع تكتبون إلى المشرف، والمختبر يسجّلكم.|Проекты А, Б и специальный в лабораториях специализации. Чтобы взять проект, напишите руководителю, и лаборатория вас запишет.|Projets A, B et spécial dans les laboratoires de spécialisation. Pour prendre un projet, écrivez à l’encadrant, et le laboratoire vous inscrit.
+איך זה עובד|How it works|كيف يعمل ذلك|Как это устроено|Comment ça marche
+אתר המעבדות זמין רק מהרשת של הטכניון|The labs’ site is available only from the Technion network|موقع المختبرات متاح فقط من شبكة التخنيون|Сайт лабораторий доступен только из сети Техниона|Le site des laboratoires n’est accessible que depuis le réseau du Technion
+מתחברים פעם אחת לאתר המעבדות|Sign in once to the labs’ site|تسجيل الدخول مرة واحدة إلى موقع المختبرات|Войдите один раз на сайт лабораторий|Connectez-vous une fois au site des laboratoires
+ייפתח חלון קטן עם ההתחברות של הטכניון, והוא ייסגר לבד. אחר כך כל הפרויקטים מופיעים כאן.|A small window with the Technion sign-in will open, and close by itself. After that all the projects appear here.|ستُفتح نافذة صغيرة لتسجيل الدخول الخاص بالتخنيون، وتُغلق وحدها. بعدها تظهر كل المشاريع هنا.|Откроется небольшое окно со входом Техниона и закроется само. После этого все проекты появятся здесь.|Une petite fenêtre avec la connexion du Technion s’ouvrira et se fermera seule. Ensuite tous les projets apparaîtront ici.
+התחברות לאתר המעבדות|Sign in to the labs’ site|تسجيل الدخول إلى موقع المختبرات|Войти на сайт лабораторий|Se connecter au site des laboratoires
+לא הצלחתי לקרוא את הפרויקטים מאתר המעבדות.|Could not read the projects from the labs’ site.|تعذّرت قراءة المشاريع من موقع المختبرات.|Не удалось получить проекты с сайта лабораторий.|Impossible de lire les projets depuis le site des laboratoires.
+מביא את הפרויקטים מאתר המעבדות...|Getting the projects from the labs’ site...|يتم جلب المشاريع من موقع المختبرات...|Получаю проекты с сайта лабораторий...|Récupération des projets depuis le site des laboratoires...
+הפרויקטים נמצאים באתר המעבדות|The projects are on the labs’ site|المشاريع موجودة في موقع المختبرات|Проекты находятся на сайте лабораторий|Les projets se trouvent sur le site des laboratoires
+האתר נפתח בלשונית חדשה, עם ההתחברות של הטכניון, ורק מהרשת של הטכניון או מה-VPN. במחשב, עם התוסף, הפרויקטים מופיעים כאן.|The site opens in a new tab, with the Technion sign-in, and only from the Technion network or the VPN. On a computer, with the extension, the projects appear here.|يُفتح الموقع في علامة تبويب جديدة، مع تسجيل الدخول الخاص بالتخنيون، وفقط من شبكة التخنيون أو عبر VPN. على الحاسوب، مع الإضافة، تظهر المشاريع هنا.|Сайт открывается в новой вкладке, со входом Техниона, и только из сети Техниона или через VPN. На компьютере, с расширением, проекты появляются здесь.|Le site s’ouvre dans un nouvel onglet, avec la connexion du Technion, et seulement depuis le réseau du Technion ou le VPN. Sur ordinateur, avec l’extension, les projets apparaissent ici.
+חיפוש פרויקט|Search for a project|البحث عن مشروع|Поиск проекта|Rechercher un projet
+נושא, מנחה או מספר|Subject, supervisor or number|موضوع أو مشرف أو رقم|Тема, руководитель или номер|Sujet, encadrant ou numéro
+לפי מעבדה|By lab|حسب المختبر|По лаборатории|Par laboratoire
+כל המעבדות|All the labs|كل المختبرات|Все лаборатории|Tous les laboratoires
+פרויקט אחד|One project|مشروع واحد|Один проект|Un projet
+{0} פרויקטים|{0} projects|{0} مشاريع|Проектов: {0}|{0} projets
+אין פרויקט שמתאים לחיפוש.|No project matches the search.|لا يوجد مشروع يطابق البحث.|Нет проекта, подходящего под поиск.|Aucun projet ne correspond à la recherche.
+אין כרגע פרויקטים מוצעים באתר.|No projects are offered on the site right now.|لا توجد حاليًا مشاريع معروضة في الموقع.|Сейчас на сайте нет предлагаемых проектов.|Aucun projet n’est proposé sur le site pour le moment.
+הצגת עוד|Show more|عرض المزيد|Показать ещё|Afficher plus
+אין תיאור לפרויקט הזה.|This project has no description.|لا يوجد وصف لهذا المشروع.|У этого проекта нет описания.|Ce projet n’a pas de description.
+דרישות קדם|Prerequisites|المتطلبات السابقة|Предварительные требования|Prérequis
+מנחה:|Supervisor:|المشرف:|Руководитель:|Encadrant :
+מהנדסי המעבדה:|Lab engineers:|مهندسو المختبر:|Инженеры лаборатории:|Ingénieurs du laboratoire :
+מביא את שאר הפרטים...|Getting the other details...|يتم جلب بقية التفاصيل...|Получаю остальные сведения...|Récupération des autres détails...
+לא הצלחתי להביא את שאר הפרטים. הם מופיעים בעמוד הפרויקט.|Could not get the other details. They are on the project’s page.|تعذّر جلب بقية التفاصيل. وهي موجودة في صفحة المشروع.|Не удалось получить остальные сведения. Они есть на странице проекта.|Impossible de récupérer les autres détails. Ils figurent sur la page du projet.
+מייל למהנדסי המעבדה|Email the lab engineers|بريد إلى مهندسي المختبر|Письмо инженерам лаборатории|E-mail aux ingénieurs du laboratoire
+מייל למנחה|Email the supervisor|بريد إلى المشرف|Письмо руководителю|E-mail à l’encadrant
+עמוד הפרויקט|Project page|صفحة المشروع|Страница проекта|Page du projet
+עוד עמודי פרויקטים, לפי פקולטה|More project pages, by faculty|المزيد من صفحات المشاريع، حسب الكلية|Другие страницы проектов, по факультетам|Autres pages de projets, par faculté
+אלה עמודים עם רשימה או הסבר, בלי מערכת לבחירת פרויקט. הם נפתחים בלשונית חדשה.|These are pages with a list or an explanation, with no system for choosing a project. They open in a new tab.|هذه صفحات فيها قائمة أو شرح، دون نظام لاختيار مشروع. تُفتح في علامة تبويب جديدة.|Это страницы со списком или объяснением, без системы выбора проекта. Они открываются в новой вкладке.|Ce sont des pages avec une liste ou une explication, sans système de choix de projet. Elles s’ouvrent dans un nouvel onglet.
+פרויקטים מחקריים בהנחיית חברי סגל|Research projects guided by faculty members|مشاريع بحثية بإشراف أعضاء الهيئة التدريسية|Исследовательские проекты под руководством преподавателей|Projets de recherche encadrés par des enseignants
+לכל מעבדה רשימה משלה|Each lab has its own list|لكل مختبر قائمة خاصة به|У каждой лаборатории свой список|Chaque laboratoire a sa propre liste
+פרויקטי מחקר, גם לסטודנטים מפקולטות אחרות|Research projects, for students of other faculties too|مشاريع بحثية، لطلاب الكليات الأخرى أيضًا|Исследовательские проекты, в том числе для студентов других факультетов|Projets de recherche, aussi pour les étudiants d’autres facultés
+נושאים לפרויקט גמר, לפי מנחה|Final project topics, by supervisor|مواضيع لمشروع التخرج، حسب المشرف|Темы выпускного проекта, по руководителям|Sujets de projet de fin d’études, par encadrant
+פרויקט סטודנט חוקר, לפי מנחה|Student researcher project, by supervisor|مشروع الطالب الباحث، حسب المشرف|Проект «студент-исследователь», по руководителям|Projet étudiant-chercheur, par encadrant
+פרויקטים מהשנים האחרונות, לרעיונות ולמנחים|Projects of recent years, for ideas and supervisors|مشاريع من السنوات الأخيرة، للأفكار والمشرفين|Проекты последних лет: идеи и руководители|Projets des dernières années, pour des idées et des encadrants
+תנאים, הרשמה ודוגמאות לפרויקטים|Conditions, registration and examples of projects|الشروط والتسجيل وأمثلة لمشاريع|Условия, запись и примеры проектов|Conditions, inscription et exemples de projets
+הנושאים נשלחים במייל ממזכירות לימודי הסמכה|The topics are sent by email from the undergraduate office|تُرسل المواضيع بالبريد من سكرتارية الدراسات الجامعية|Темы присылает по почте секретариат бакалавриата|Les sujets sont envoyés par e-mail par le secrétariat des études de premier cycle
+לרשימה|To the list|إلى القائمة|К списку|Vers la liste
+להסבר|To the explanation|إلى الشرح|К объяснению|Vers l’explication
+פרויקטי מחקר|Research projects|مشاريع بحثية|Исследовательские проекты|Projets de recherche
+פרויקטי תכן|Design projects|مشاريع تصميم|Проекты по проектированию|Projets de conception
+גרפיקה וגאומטריה (CGGC)|Graphics and geometry (CGGC)|رسوميات وهندسة (CGGC)|Графика и геометрия (CGGC)|Graphisme et géométrie (CGGC)
+עיבוד תמונה (GIP)|Image processing (GIP)|معالجة الصور (GIP)|Обработка изображений (GIP)|Traitement d’image (GIP)
+רובוטיקה (CRL)|Robotics (CRL)|روبوتيكا (CRL)|Робототехника (CRL)|Robotique (CRL)
+נתונים וידע (TD&K)|Data and knowledge (TD&K)|بيانات ومعرفة (TD&K)|Данные и знания (TD&K)|Données et connaissances (TD&K)
+ראייה ולמידה (VISTA)|Vision and learning (VISTA)|رؤية وتعلّم (VISTA)|Зрение и обучение (VISTA)|Vision et apprentissage (VISTA)
 `;
   const HEBREW = /[א-ת]/, order = ['he', 'en', 'ar', 'ru', 'fr'];
+  const sap = (x) => globalThis.CrackPieTongue?.say(x);
   let lang = 'he', exact = new Map(), shapes = [], kept = new Map();
 
   function use(next) {
@@ -1267,13 +1436,15 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
   }
 
   // A sentence that is not listed may be several that are: lines, sentences, or a list.
-  const CUTS = [[/\n/, '\n'], ['\0', ' '], [/, /, ', '], [/ \+ /, ' + '], [/: /, ': ']];
+  const CUTS = [[/\n/, '\n'], ['\0', ' '], [/, /, ', '], [/ \+ /, ' + '], [/ \/ /, ' / '], [/: /, ': ']];
   const piece = (x) => (x.length > 1 ? t(x) : x); // a letter is a day only when it stands alone
   function phrase(text) {
     if (exact.has(text)) return exact.get(text);
+    const own = sap(text);
+    if (own !== undefined) return own;
     // Where two lines fit, the one whose holes are all known wins over the one that is only longer.
     const fits = shapes.map(({ re, to }) => ({ m: re.exec(text), to })).filter((x) => x.m);
-    const known = ({ m }) => m.slice(1).every((x) => !HEBREW.test(x) || exact.has(x));
+    const known = ({ m }) => m.slice(1).every((x) => !HEBREW.test(x) || exact.has(x) || sap(x) !== undefined);
     const best = fits.find(known) || fits[0];
     if (best) {
       const { m, to } = best;
@@ -1314,7 +1485,7 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
   function walk(node) {
     if (node.nodeType === 3) return text(node);
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
-    if (node.localName === 'option' && node.lang) return; // a language is offered by its own name
+    if ((node.localName === 'option' || node.localName === 'button') && node.lang) return; // a language is offered by its own name
     if (node.nodeType === 1) for (const key of NAMES) name(node, key);
     for (const child of node.childNodes) walk(child);
   }
@@ -1330,5 +1501,5 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
     }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NAMES });
   }
 
-  return { LANGS, use, t, walk, watch, lang: () => lang, locale: () => LANGS[lang][1], dir: () => (lang === 'he' || lang === 'ar' ? 'rtl' : 'ltr') };
+  return { LANGS, use, t, fresh: () => kept.clear(), walk, watch, lang: () => lang, locale: () => LANGS[lang][1], dir: () => (lang === 'he' || lang === 'ar' ? 'rtl' : 'ltr') };
 })();

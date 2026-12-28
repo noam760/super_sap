@@ -3,7 +3,7 @@
 // stored: a file goes to the printers from the student's own mail. In the extension that is an email in the student's
 // Outlook, which outlook.js fills and sends after an approval here. Anywhere else it is the system's share window.
 // The permit is ordered in permit.js, and the web version only leads to the security unit.
-globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
+globalThis.CrackPieLife = ({ h, ltr, head, web, here, tools }) => {
   const { button, soft, field } = tools;
   const section = (title) => h('h3', { className: 'section' }, title);
   const link = (href, name, className = 'pill soft-fill') => h('a', { className, href, target: '_blank', rel: 'noopener noreferrer' }, name);
@@ -101,8 +101,8 @@ globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
   };
   const packed = (f) => new Promise((done, failed) => { const r = new FileReader(); r.onload = () => done({ name: f.name, type: f.type, data: r.result.slice(r.result.indexOf(',') + 1) }); r.onerror = () => failed(r.error); r.readAsDataURL(f); });
   if (!web) chrome.runtime.onMessage.addListener((m, sender, reply) => {
-    if (m.type === 'supersap:mail-now' && mail) { mail.state = m.state; if (m.state === 'sent') { files = []; mail.files = []; } if (here()) redraw(); }
-    if (m.type !== 'supersap:mail-files' || !mail) return;
+    if (m.type === 'crackpie:mail-now' && mail) { mail.state = m.state; if (m.state === 'sent') { files = []; mail.files = []; } if (here()) redraw(); }
+    if (m.type !== 'crackpie:mail-files' || !mail) return;
     Promise.all(mail.files.map(packed)).then((all) => reply({ to: mail.to, subject: mail.subject, files: all }), () => reply(null));
     return true;
   });
@@ -123,7 +123,7 @@ globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
       if (!bare && !files.length) { said.textContent = 'קודם מצרפים קובץ.'; pick.focus(); return false; }
       if (!/^\d{9}$/.test(id)) { said.textContent = 'מספר תעודת הזהות הוא 9 ספרות, כולל ספרת הביקורת.'; number.focus(); return false; }
       // A number that the Technion gave in place of an ID may fail the check, so it only warns, once.
-      if (!SuperSapApi.validId(id) && sure !== id) { sure = id; said.textContent = 'ספרת הביקורת לא מתאימה למספר. אם הוא נכון, לוחצים שוב על שליחה.'; number.focus(); return false; }
+      if (!CrackPieApi.validId(id) && sure !== id) { sure = id; said.textContent = 'ספרת הביקורת לא מתאימה למספר. אם הוא נכון, לוחצים שוב על שליחה.'; number.focus(); return false; }
       return true;
     };
     const byMail = () => { location.href = `mailto:${address()}?subject=${id}`; said.textContent = 'אם נפתח מייל, הכתובת והנושא כבר בו, ונשאר לצרף את הקבצים ולשלוח. אם לא נפתח, שולחים מהתיבה שלך אל הכתובת שלמעלה, ובנושא רק תעודת הזהות.'; };
@@ -142,7 +142,7 @@ globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
     };
     const approve = async () => {
       approving = false; mail = { to: address(), subject: id, files: [...files], state: 'open' }; show();
-      const answer = await chrome.runtime.sendMessage({ type: 'supersap:mail-open', to: mail.to }).catch(() => null);
+      const answer = await chrome.runtime.sendMessage({ type: 'crackpie:mail-open', to: mail.to }).catch(() => null);
       if (!answer || answer.error) { mail.state = 'failed'; show(); }
     };
     const back = () => { if (approving) { approving = false; show(); } };
@@ -163,7 +163,7 @@ globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
     const number = h('input', { type: 'text', inputMode: 'numeric', maxLength: 12, autocomplete: 'off', dir: 'ltr', value: id, 'aria-label': 'מספר תעודת זהות', oninput: () => { id = number.value.replace(/\D/g, ''); said.textContent = ''; mail = null; back(); } });
     field9 = number; // the one that is on the screen when SAP answers
     // SAP usually has it. If not, it is typed.
-    if (!id && !asked) { asked = true; SuperSapApi.identity().then((x) => { if (!id && x) { id = x; field9.value = id; } }, () => { asked = false; }); }
+    if (!id && !asked) { asked = true; CrackPieApi.identity().then((x) => { if (!id && x) { id = x; field9.value = id; } }, () => { asked = false; }); }
     const draw = () => {
       const words = sought.trim().toLowerCase().split(/\s+/).filter(Boolean), found = PRINTERS.filter((p) => p.can.includes(can) && words.every((w) => `${p.place} ${p.name}`.toLowerCase().includes(w)));
       list.replaceChildren(h('p', { className: 'soft', role: 'status' }, found.length === 1 ? 'מדפסת אחת' : `${found.length} מדפסות`),
@@ -179,7 +179,7 @@ globalThis.SuperSapLife = ({ h, ltr, head, web, here, tools }) => {
         field('מספר תעודת זהות', number)),
       ...(apple ? [] : [h('div', { className: 'actions' }, pick, input), chosen]),
       about, said,
-      soft('המייל יוצא מהתיבה שלך, ובמדפסת מזהים אותו לפי תעודת הזהות שבנושא. SuperSap לא שומר אותה ולא את הקבצים.'),
+      soft('המייל יוצא מהתיבה שלך, ובמדפסת מזהים אותו לפי תעודת הזהות שבנושא. CrackPie לא שומר אותה ולא את הקבצים.'),
       section('במדפסת'),
       h('ol', { className: 'howto' }, h('li', {}, 'בוחרים בשחרור להדפסה.'), h('li', {}, 'מקלידים את מספר תעודת הזהות, ובוחרים את הקובץ.'), h('li', {}, 'משלמים במדפסת, בכרטיס הסטודנט או בכרטיס אשראי.')),
       h('div', { className: 'actions' }, link('https://campus-print.cc.technion.ac.il:7181', 'טעינת כרטיס הסטודנט'), link(`${DRIVE}:b:/g/personal/campus_asat_technion_ac_il/EYTte5k73mVCuyfdo9hUncYBO0Qz8WsPwjCFndVg_3ENxA?e=V4zVXp`, 'הדפסה מאפליקציית הטכניון'), link(PRINT, 'הדף של אס"ט')),

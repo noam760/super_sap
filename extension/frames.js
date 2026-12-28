@@ -2,12 +2,12 @@
 // 1. Choosing a shortcut: while the student chooses, a press on a SAP link is not followed.
 //    Its name and address are handed to the overlay instead.
 //    With a mouse it is a press while Shift or Ctrl is held, and every other press works in SAP as always.
-// 2. SAP screens shown inside SuperSap: SAP's own top bar is hidden, and dress.js gives them SuperSap's design.
+// 2. SAP screens shown inside CrackPie: SAP's own top bar is hidden, and dress.js gives them CrackPie's design.
 // The frames and the top page share sessionStorage, so no message passes through SAP's code.
-// Exposes globalThis.SuperSapLinks.
+// Exposes globalThis.CrackPieLinks.
 (() => {
-  const PICKING = 'supersap:picking', PICKED = 'supersap:picked', SCREEN = 'supersap:screen', BACK = 'supersap:back', BLANK = 'supersap:blank', LOOK = 'supersap:look';
-  const FRAME = 'supersap-app:'; // the name of a frame that SuperSap opened, followed by the shortcut's id
+  const PICKING = 'crackpie:picking', PICKED = 'crackpie:picked', SCREEN = 'crackpie:screen', BACK = 'crackpie:back', BLANK = 'crackpie:blank', LOOK = 'crackpie:look';
+  const FRAME = 'crackpie-app:'; // the name of a frame that CrackPie opened, followed by the shortcut's id
   const SHELL = '/sap/bc/ui5_ui5/ui2/ushell/shells/abap/FioriLaunchpad.html';
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const read = (key) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
@@ -25,7 +25,7 @@
     if (u.pathname === here.pathname && u.search === here.search) return ''; // a place in the same page
     return u.href;
   }
-  globalThis.SuperSapLinks = { PICKING, PICKED, SCREEN, BACK, BLANK, LOOK, FRAME, tidy, read, picked: null };
+  globalThis.CrackPieLinks = { PICKING, PICKED, SCREEN, BACK, BLANK, LOOK, FRAME, tidy, read, picked: null };
 
   const top = window.top === window;
   const ours = !top && window.name.startsWith(FRAME);
@@ -36,7 +36,7 @@
 
   // ---- choosing ----
   function hand(item) {
-    if (top) globalThis.SuperSapLinks.picked?.(item);
+    if (top) globalThis.CrackPieLinks.picked?.(item);
     else sessionStorage.setItem(PICKED, JSON.stringify({ ...item, at: Date.now() }));
   }
   // By touch, what only moves between SAP's screens stays usable, so that every screen can be reached.
@@ -58,7 +58,7 @@
   const touch = matchMedia('(pointer:coarse)'); // no keys to hold: there every press is a choice
   const held = (e) => e.shiftKey || e.ctrlKey || e.metaKey;
   function caught(e) {
-    if (!picking() || !(e.target instanceof Element) || e.target.id === 'supersap-host') return;
+    if (!picking() || !(e.target instanceof Element) || e.target.id === 'crackpie-host') return;
     const key = e.type.startsWith('key');
     if (key && e.key === 'Escape') { if (!top && e.type === 'keydown') hand({ cancel: true }); return; }
     if (e.type === 'pointerdown') byTouch = e.pointerType === 'touch';
@@ -87,11 +87,11 @@
     if (!ring) { ring = document.createElement('div'); ring.append(document.createElement('div')); document.documentElement.append(ring); }
     const y = Math.max(0, box.top - 4), x = Math.max(0, box.left - 4);
     ring.style.cssText = `${css}z-index:2147483646;top:${y}px;left:${x}px;width:${Math.min(innerWidth - x, box.right + 4 - x)}px;height:${Math.min(innerHeight - y, box.bottom + 4 - y)}px;border:3px solid #303d59;border-radius:10px;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff`;
-    ring.firstChild.style.cssText = `${css}position:absolute;inset:${box.height < 70 && box.bottom + 40 < innerHeight ? 'calc(100% + 4px) 0 auto 0;border-radius:8px' : 'auto 0 0 0'};padding:4px 10px;background:#303d59;color:#fff;font:600 14px/1.4 "Segoe UI",Arial,sans-serif;direction:rtl;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`;
+    ring.firstChild.style.cssText = `${css}position:absolute;inset:${box.height < 70 && box.bottom + 40 < innerHeight ? 'calc(100% + 4px) 0 auto 0;border-radius:8px' : 'auto 0 0 0'};padding:4px 10px;background:#303d59;color:#fff3dc;font:600 14px/1.4 "Segoe UI",Arial,sans-serif;direction:rtl;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`;
     ring.firstChild.textContent = `+ ${what.name}`;
   }
   const follow = (e) => {
-    if (e.type === 'mousemove') over = e.target instanceof Element && e.target.id !== 'supersap-host' ? e.target : null;
+    if (e.type === 'mousemove') over = e.target instanceof Element && e.target.id !== 'crackpie-host' ? e.target : null;
     if (ring || held(e)) mark(picking() && held(e) && over?.isConnected ? over : null);
   };
   for (const type of ['mousemove', 'keydown', 'keyup']) window.addEventListener(type, follow, { capture: true, passive: true });
@@ -103,7 +103,7 @@
     if (now) sessionStorage.setItem(SCREEN, JSON.stringify({ ...now, at: Date.now() }));
   }, 700);
 
-  // ---- a SAP screen inside SuperSap ----
+  // ---- a SAP screen inside CrackPie ----
   function inside() {
     dress();
     // Some SAP screens stay empty inside another page. The overlay then offers a tab of their own.
@@ -123,18 +123,18 @@
     });
   }
 
-  // ---- SuperSap's design, and its font ----
+  // ---- CrackPie's design, and its font ----
   function dress() {
     const go = () => {
-      if (!globalThis.SuperSapDress) return;
-      const { paint } = SuperSapDress(() => (sessionStorage.getItem(LOOK) === 'dark' ? 'dark' : 'light'));
+      if (!globalThis.CrackPieDress) return;
+      const { paint } = CrackPieDress(() => (sessionStorage.getItem(LOOK) === 'dark' ? 'dark' : 'light'));
       window.addEventListener('storage', (e) => { if (e.key === LOOK) paint(); });
     };
     if (document.documentElement) go(); else document.addEventListener('readystatechange', go, { once: true });
     const RANGE = { hebrew: 'U+0590-05FF,U+20AA,U+FB1D-FB4F', latin: 'U+0000-02FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212' };
     for (const script of ['hebrew', 'latin']) for (const weight of ['400', '600']) (async () => {
-      const web = window.top.SuperSapWeb, bytes = web ? web.plex[script][weight] : await (await fetch(chrome.runtime.getURL(`fonts/Plex-${script}-${weight}.woff2`))).arrayBuffer();
-      document.fonts.add(await new FontFace('SuperSap Plex', bytes, { weight, unicodeRange: RANGE[script] }).load());
+      const web = window.top.CrackPieWeb, bytes = web ? web.plex[script][weight] : await (await fetch(chrome.runtime.getURL(`fonts/Plex-${script}-${weight}.woff2`))).arrayBuffer();
+      document.fonts.add(await new FontFace('CrackPie Plex', bytes, { weight, unicodeRange: RANGE[script] }).load());
     })().catch(() => { /* the font of the system */ });
   }
 })();

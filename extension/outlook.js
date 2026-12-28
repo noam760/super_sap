@@ -1,9 +1,9 @@
-// Runs only in Outlook's own window for writing an email, and does nothing unless SuperSap opened that window to send
-// files to print (life.js). The student approved the email in SuperSap: here it gets its subject and files, and
+// Runs only in Outlook's own window for writing an email, and does nothing unless CrackPie opened that window to send
+// files to print (life.js). The student approved the email in CrackPie: here it gets its subject and files, and
 // it is sent only if it is exactly what was approved. Otherwise it is left open, for the student to look at and send.
 // Nothing else in the mailbox is read. The parts are found by what does not depend on the language of Outlook.
 (async () => {
-  const ask = (what, more) => chrome.runtime.sendMessage({ type: `supersap:mail-${what}`, ...more }).catch(() => null);
+  const ask = (what, more) => chrome.runtime.sendMessage({ type: `crackpie:mail-${what}`, ...more }).catch(() => null);
   if (!(await ask('mine'))?.mine) return;
   const until = async (test, ms) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((done) => setTimeout(done, 250))) { const x = test(); if (x) return x; } return null; };
   const all = (x) => [...document.querySelectorAll(x)];

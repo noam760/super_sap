@@ -1,17 +1,21 @@
-// Making SuperSap one's own: the order of the side bar, the credit bar and the main screen,
+// Making CrackPie one's own: the order of the side bar, the credit bar and the main screen,
 // more screens in the side bar, and shortcuts to any screen of SAP.
 // Everything is kept in this browser only: prefs.layout and prefs.links.
-globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries, sections, small, phone, parts, say, forgetFrame, startPick }) => {
-  const api = SuperSapApi, links = SuperSapLinks;
+globalThis.CrackPieCustom = ({ h, icon, head, go, render, store, prefs, entries, sections, small, phone, parts, say, forgetFrame, startPick }) => {
+  const api = CrackPieApi, links = CrackPieLinks;
   const LINK = 'M7 4h10v16l-5-4-5 4z';
   let tiles = null, tilesError = false, undo = null;
   const button = (name, onclick, className = 'pill soft-fill', more = {}) => h('button', { className, onclick, ...more }, name);
 
-  // ---- order: the student's own first, then whatever is new since ----
+  // ---- order: the student's own first, then whatever is new since. In the main screens a new part goes to its own place ----
+  const PLACED = ['home', 'start', 'today'];
   const zone = (name) => prefs().layout[name] || {};
   function arrange(name, ids, extra = []) {
     const { order = [], off = [] } = zone(name);
-    return [...order.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.includes(id) && !extra.includes(id))].filter((id) => !off.includes(id));
+    const out = order.filter((id) => ids.includes(id)), fresh = ids.filter((id) => !order.includes(id) && !extra.includes(id));
+    if (!out.length || !PLACED.includes(name)) out.push(...fresh);
+    else for (const id of fresh) out.splice(out.indexOf(ids.slice(0, ids.indexOf(id)).findLast((x) => out.includes(x))) + 1, 0, id); // after the part that is before it
+    return out.filter((id) => !off.includes(id));
   }
   function change(name, values) {
     undo = null;
@@ -123,7 +127,7 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
   function addLink({ name, url }) {
     url = links.tidy(url) || url;
     if (!/^https?:\/\//i.test(url)) return false;
-    const own = entries.find((e) => e.tile?.test(url)); // SuperSap has a screen of its own for it
+    const own = entries.find((e) => e.tile?.test(url)); // CrackPie has a screen of its own for it
     if (own) {
       const [name, shown] = small() ? ['bar', tabs()] : ['nav', nav()], ids = shown.map((e) => e.id);
       if (ids.includes(own.view)) return false;
@@ -136,7 +140,7 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
     store({ links: prefs().links });
     return true;
   }
-  // A shortcut from before SuperSap had a screen of its own for it becomes that screen, where it was.
+  // A shortcut from before CrackPie had a screen of its own for it becomes that screen, where it was.
   function migrate() {
     joinBar();
     const old = prefs().links.map((l) => [l.id, entries.find((e) => e.tile?.test(l.url))?.view]).filter(([, to]) => to);
@@ -152,7 +156,7 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
   // The application form refuses to be shown inside another page.
   const inside = (url) => new URL(url).origin === location.origin && !/\/zher_formrt/.test(url);
 
-  // What SAP offers this student and SuperSap has no screen for. The application for studies
+  // What SAP offers this student and CrackPie has no screen for. The application for studies
   // (zher_formrt) is left out: for someone who already studies it opens and closes at once.
   const COVERED = /#Modules-manage|#AcademicCourse-display|#GuestsApprovals-display|\/her_myrequest\/|\/zher_formrt/;
   function offers() {
@@ -205,11 +209,14 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
       tilesError ? h('p', { className: 'notice' }, 'רשימת המסכים של SAP לא נטענה. ', button('ניסיון נוסף', () => { tilesError = false; render(); }, 'pill')) : !tiles ? h('p', { className: 'soft' }, 'מביא את רשימת המסכים מ-SAP...') : '',
       h('div', { className: 'actions' }, button('בחירת קיצור מתוך SAP', startPick)),
       ...names(p),
+      counting(),
       h('div', { className: 'actions end' }, undo ? button('ביטול האיפוס', restore) : button('חזרה לברירת המחדל', () => reset(['bar', 'today', 'quickSmall'], phone))),
     ];
   }
+  const counting = () => h('div', {}, h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: prefs().count, onchange: (e) => { prefs().count = e.target.checked; store({ count: e.target.checked }); } }), 'להיספר במונה היומי'),
+    h('p', { className: 'soft' }, 'פעם ביום נשלח למפתחים שמישהו פתח את CrackPie, ובאיזה סוג מכשיר. לא נשלח מי, ולא שום דבר מ-SAP.'));
   const names = (p) => (p.links.length ? [h('h3', { className: 'section' }, 'שמות הקיצורים'), h('ul', { className: 'asks names' }, ...p.links.map((l) => h('li', {}, h('input', { type: 'text', value: l.name, maxLength: 60, 'aria-label': `שם הקיצור ${l.name}`,
-    onchange: (e) => { l.name = e.target.value.trim() || l.name; e.target.value = l.name; store({ links: p.links }); redrawNav(); } }), h('small', {}, inside(l.url) ? 'נפתח בתוך SuperSap' : 'נפתח בלשונית חדשה'))))] : []);
+    onchange: (e) => { l.name = e.target.value.trim() || l.name; e.target.value = l.name; store({ links: p.links }); redrawNav(); } }), h('small', {}, inside(l.url) ? 'נפתח בתוך CrackPie' : 'נפתח בלשונית חדשה'))))] : []);
   // Only the arrangement of the kind of screen in use is reset.
   function reset(zones, links) {
     const p = prefs(), old = { layout: p.layout, links: p.links };
@@ -235,7 +242,7 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
     const off = (name) => zone(name).off || [];
     return [
       h('p', { className: 'soft' }, 'גוררים את הכפתורים בסרגל הצד ואת הסיווגים בסרגל העליון למקום שנוח לך. איקס מסיר, ומכאן אפשר להחזיר. הכול נשמר לבד, בדפדפן הזה בלבד.'),
-      h('div', { className: 'window' }, h('div', {}, h('b', {}, 'חסר לך משהו מ-SAP?'), h('small', {}, matchMedia('(pointer:coarse)').matches ? 'SuperSap יזוז הצידה. לוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.' : 'SuperSap יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצים על מה שרוצים, והוא יתווסף לסרגל הצד בעיצוב של SuperSap.')),
+      h('div', { className: 'window' }, h('div', {}, h('b', {}, 'חסר לך משהו מ-SAP?'), h('small', {}, matchMedia('(pointer:coarse)').matches ? 'CrackPie יזוז הצידה. לוחצים ב-SAP על מה שרוצים, והוא יתווסף לסרגל הצד.' : 'CrackPie יזוז הצידה. ב-SAP מחזיקים Shift או Ctrl ולוחצים על מה שרוצים, והוא יתווסף לסרגל הצד בעיצוב של CrackPie.')),
         button('בחירת קיצור מ-SAP', startPick, 'pill primary')),
       ...homeParts(),
       h('h3', { className: 'section' }, 'אפשר להוסיף לסרגל הצד'),
@@ -247,6 +254,7 @@ globalThis.SuperSapCustom = ({ h, icon, head, go, render, store, prefs, entries,
       ...(off('meters').length ? [h('h3', { className: 'section' }, 'אפשר להחזיר לסרגל העליון'), h('ul', { className: 'asks' }, ...off('meters').map((name) => add(name, '', () => { change('meters', { off: without(off('meters'), name) }); render(); }, 'לסרגל העליון')))] : []),
       h('h3', { className: 'section' }, 'מסך הקורסים'), rows,
       off('home').length ? h('ul', { className: 'asks' }, ...off('home').map((id) => add(sections[id], '', () => { change('home', { off: without(off('home'), id) }); render(); }, 'למסך הקורסים'))) : '',
+      counting(),
       h('div', { className: 'actions end' }, undo ? button('ביטול האיפוס', restore) : button('חזרה לברירת המחדל', () => reset(['nav', 'meters', 'home', 'start', 'quick'], true))),
     ];
   }

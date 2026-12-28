@@ -1,9 +1,10 @@
 // What a small screen adds: a bar at the bottom, "today", a timetable by day, and the copy
 // that is kept on the phone. The same screens serve the extension and the web version.
-globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, state, info, periodCard, rooms }) => {
-  const small = matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'); // the second: a phone held sideways
+globalThis.CrackPieMobile = ({ h, ltr, icon, num, head, go, glide, render, api, state, info, periodCard, rooms }) => {
+  const small = matchMedia('(max-width:700px),(pointer:coarse)'); // the second: a tablet, and a phone held sideways. As in overlay.css
+  const roomy = matchMedia('(min-width:701px) and (min-height:501px)'); // a tablet has room for the whole week
   // The bar holds the student's own choice of screens (custom.js). It scrolls sideways, and the settings are always last.
-  const SHORT_NAMES = { home: 'קורסים', pinned: 'נעוצים', bookme: 'מרחבי לימוד', requests: 'בקשות', catalog: 'קטלוג', timetable: 'מערכת', exams: 'מבחנים', degree: 'נק"ז', marks: 'ציונים', payments: 'תשלומים', print: 'הדפסות', year: 'לוח שנה', places: 'ניווט' };
+  const SHORT_NAMES = { home: 'קורסים', pinned: 'נעוצים', bookme: 'מרחבי לימוד', rooms: 'כיתות', requests: 'בקשות', catalog: 'קטלוג', timetable: 'מערכת', exams: 'מבחנים', degree: 'נק"ז', marks: 'ציונים', payments: 'תשלומים', print: 'הדפסות', year: 'לוח שנה', places: 'ניווט' };
   const PARENT = { newRequest: 'requests', guest: 'guests', customize: 'more' };
   const MORE = { name: 'עוד', id: 'more', view: 'more', icon: 'M5 12h.01M12 12h.01M19 12h.01' };
   const SETTINGS = { name: 'הגדרות', id: 'more', view: 'more', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' };
@@ -17,18 +18,19 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
 
   // ---- the timetable by day ----
   const SHORT = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
-  let day = null, week = false;
+  let day = null, all = null; // all: whether the whole week was chosen
   const weekday = () => new Date().getDay(); // 0 is Sunday, as in api.DAYS
   const chosen = () => day ?? (weekday() < 5 ? weekday() : 0);
-  const reset = () => { day = null; week = false; };
+  const week = () => all ?? roomy.matches;
+  const reset = () => { day = null; all = null; };
   // The days that have something in them are marked. null: the whole week is shown.
-  const only = () => (small.matches && !week ? chosen() : null);
+  const only = () => (small.matches && !week() ? chosen() : null);
   function dayBar(busy) {
     if (!small.matches) return '';
-    const button = (text, label, on, press, dot) => h('button', { className: 'dayname', 'aria-pressed': String(on), 'aria-label': label, onclick: () => { const at = () => (week ? 6 : chosen()), was = at(); press(); render(); glide(Math.sign(at() - was)); } }, text, dot ? h('i', { className: 'dot' }) : '');
+    const button = (text, label, on, press, dot) => h('button', { className: 'dayname', 'aria-pressed': String(on), 'aria-label': label, onclick: () => { const at = () => (week() ? 6 : chosen()), was = at(); press(); render(); glide(Math.sign(at() - was)); } }, text, dot ? h('i', { className: 'dot' }) : '');
     return h('div', { className: 'days', role: 'group', 'aria-label': 'בחירת יום' },
-      ...SHORT.slice(0, busy.has(5) ? 6 : 5).map((s, d) => button(s, `יום ${api.DAYS[d]}${busy.has(d) ? '' : ', אין שיעורים'}`, !week && chosen() === d, () => { week = false; day = d; }, busy.has(d))),
-      button('שבוע', 'כל השבוע', week, () => { week = true; }));
+      ...SHORT.slice(0, busy.has(5) ? 6 : 5).map((s, d) => button(s, `יום ${api.DAYS[d]}${busy.has(d) ? '' : ', אין שיעורים'}`, !week() && chosen() === d, () => { all = false; day = d; }, busy.has(d))),
+      button('שבוע', 'כל השבוע', week(), () => { all = true; }));
   }
 
   // ---- today ----
@@ -38,21 +40,21 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
   ].filter(([, text]) => text));
 
   // The lesson that is on now, or the next one within a week and before the semester ends. SAP's semester goes on until
-  // the last exam, so the academic calendar tells on which days there are no lessons.
+  // the last exam, so the academic calendar tells on which days there are no lessons, and which follow the timetable of another day.
   function nextLesson(s) {
     const now = new Date(), clock = now.getHours() * 60 + now.getMinutes();
     const all = state.plans(s.id).filter((c) => c.fromSap).flatMap(state.meetings).sort((a, b) => a.from.localeCompare(b.from));
     for (let i = 0; i <= 7; i++) {
       const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      if (date.getTime() + 864e5 <= s.begin || date.getTime() > s.end.getTime() + 864e5 || !state.lessons(date)) continue;
-      const m = all.find((x) => x.day === date.getDay() && (i || minutes(x.to) > clock));
+      if (date.getTime() + 864e5 <= s.begin || date.getTime() > s.end.getTime() + 864e5 ) continue;
+      const like = state.weekday(date), m = all.find((x) => x.day === like && (i || minutes(x.to) > clock));
       if (!m) continue;
       const left = minutes(m.from) - clock;
-      return { ...m, when: i === 0 ? (left <= 0 ? 'עכשיו' : left < 90 ? `בעוד ${left} דקות` : 'היום') : i === 1 ? 'מחר' : `יום ${api.DAYS[m.day]}` };
+      return { ...m, when: i === 0 ? (left <= 0 ? 'עכשיו' : left < 90 ? `בעוד ${left} דקות` : 'היום') : i === 1 ? 'מחר' : `יום ${api.DAYS[date.getDay()]}` };
     }
     return null;
   }
-  const PARTS = { window: 'חלון הרישום', actions: 'הקיצורים', lesson: 'השיעור הבא', exam: 'המבחן הבא' };
+  const PARTS = { standing: 'התראה על המצב האקדמי', window: 'חלון הרישום', actions: 'הקיצורים', lesson: 'השיעור הבא', exam: 'המבחן הבא' };
   const count = (n, one, many) => (n ? (n === 1 ? one : `${n} ${many}`) : '');
 
   // The usual shortcuts say more than their name in the menu.
@@ -64,6 +66,7 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
     if (!s) return [state.waiting()];
     const tile = (e) => { const [name, about] = TILES[e.id] || [e.name, () => e.about || '']; return h('button', { className: 'action', 'aria-label': name, onclick: () => state.open(e) }, icon(e.icon), h('b', {}, name), h('small', {}, about())); };
     const parts = {
+      standing: () => state.standing(),
       window: () => periodCard(),
       actions: () => h('div', {}, h('div', { className: 'doing' }, ...quick.map(tile)), h('button', { className: 'pill edit', onclick: state.edit }, 'עריכת הקיצורים')),
       lesson: () => {
@@ -78,7 +81,7 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
         const days = x && Math.round((x.day - new Date().setHours(0, 0, 0, 0)) / 864e5);
         return h('div', {}, h('h3', { className: 'section' }, 'המבחן הבא'), x ? h('button', { className: 'nextexam mine', style: state.hue(x.course), onclick: () => go('exams') },
           h('span', { className: 'big' }, days ? String(days) : 'היום', days ? h('small', {}, days === 1 ? 'יום' : 'ימים') : ''),
-          h('span', { className: 'what' }, h('span', { className: 'name' }, x.name), h('span', {}, `${x.kind}, ${x.day.toLocaleDateString(SuperSapWords.locale(), { day: 'numeric', month: 'long' })}`, x.time ? ', ' : '', x.time ? ltr(x.time.from) : ''),
+          h('span', { className: 'what' }, h('span', { className: 'name' }, x.name), h('span', {}, `${x.kind}, ${x.day.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long' })}`, x.time ? ', ' : '', x.time ? ltr(x.time.from) : ''),
             h('span', {}, x.rooms.map((r) => rooms(r.name)).join(', ') || 'החדר עוד לא פורסם')))
           : h('p', { className: 'soft' }, state.tests() ? 'אין מבחנים קרובים.' : state.testsError() ? 'המבחנים לא נטענו מ-SAP.' : 'מביא את המבחנים...'));
       },
@@ -94,9 +97,20 @@ globalThis.SuperSapMobile = ({ h, ltr, icon, num, head, go, glide, render, api, 
 
   // ---- the copy that is kept on the phone ----
   // Only what is needed to look at: no request ids, no documents and no guests.
+  // From today on: the days without lessons, and those that follow the timetable of another day of the week.
+  function special(s) {
+    const off = [], as = [], from = new Date();
+    for (let i = 0; i < 200; i++) {
+      const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i), like = state.weekday(date);
+      if (date.getTime() > s.end.getTime() + 864e5) break;
+      if (date.getDay() === 6 || like === date.getDay()) continue;
+      if (like < 0) off.push(CrackPieCalendar.local(date)); else as.push([CrackPieCalendar.local(date), like]);
+    }
+    return { off, as };
+  }
   function snapshot(progress) {
     const s = state.shown(), show = (code) => rooms(code);
-    return { v: 1, at: Date.now(), sem: s.name, begin: +s.begin, end: +s.end,
+    return { v: 1, at: Date.now(), sem: s.name, begin: +s.begin, end: +s.end, ...special(s),
       courses: state.plans(s.id).map((c) => ({ id: c.id, name: c.name, points: c.points, group: c.group, sap: !!c.fromSap, status: c.status,
         hue: Number(/\d+/.exec(state.hue(c.id))[0]), times: state.meetings(c).map((m) => ({ day: m.day, from: m.from, to: m.to, type: m.type, room: show(m.room), staff: m.staff.join(', ') })) })),
       exams: (state.tests() || []).map((x) => ({ name: x.name, kind: x.kind, day: +x.day, end: +x.end, from: x.time?.from || '', to: x.time?.to || '', room: x.rooms.map((r) => show(r.name)).join(', ') })),

@@ -1,10 +1,10 @@
-// The parking permit, ordered from SuperSap. The security unit has a form of its own (bitachon.web.technion.ac.il, made
+// The parking permit, ordered from CrackPie. The security unit has a form of its own (bitachon.web.technion.ac.il, made
 // with Gravity Forms): six pages, and what each of them asks depends on the answers before it. Nothing of it is copied
-// here. The form is read every time, with its questions, its rules and its terms, and shown as one form of SuperSap.
+// here. The form is read every time, with its questions, its rules and its terms, and shown as one form of CrackPie.
 // Once the student approves, it is sent the way the site itself sends it: page after page, where the site may
 // refuse each one and says why. Only the last page is the order. The web version cannot read another site, so it
 // shows the links to the security unit instead (parking() in life.js).
-globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
+globalThis.CrackPiePermit = ({ h, ltr, head, here, links, tools }) => {
   const { button, soft, field } = tools;
   const SITE = 'https://bitachon.web.technion.ac.il/', OFFICE = 'securitytav@technion.ac.il';
   const clean = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -52,7 +52,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
     }));
     const about = [...doc.querySelectorAll('.fl-rich-text li')].filter((x) => !form.contains(x)).map((x) => x);
     if (!fields.some((f) => f.kind === 'radio' && !f.hidden)) throw new Error('an empty form');
-    return { id, doc, form, fields, byId: new Map(fields.map((f) => [f.id, f])), rules, inside, about, print: JSON.stringify(fields.map((f) => [f.id, f.page, f.kind, f.hidden, f.must, f.choices?.map((c) => c.value)])) };
+    return { id, doc, form, fields, byId: new Map(fields.map((f) => [f.id, f])), rules, inside, about, print: JSON.stringify([fields.map((f) => [f.id, f.page, f.kind, f.hidden, f.must, f.name, f.choices?.map((c) => [c.value, c.name]), f.text?.map(clean)]), about.map(clean)]) }; // all that the student read and agreed to
   }
 
   // Which questions are asked, by the rules of the site and the answers so far.
@@ -94,7 +94,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
   const isId = (f) => f.kind === 'text' && is(f, /^מס(פר|['׳])? ?(ת["״]?ז|תעודת)/), isCar = (f) => f.kind === 'text' && is(f, /^מספר רכב/);
 
   async function ask(fields) {
-    const answer = await chrome.runtime.sendMessage({ type: 'supersap:permit', ...(fields && { fields }) }).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({ type: 'crackpie:permit', ...(fields && { fields }) }).catch(() => null);
     if (answer?.page !== undefined) return answer.page;
     throw Object.assign(new Error('permit'), { state: answer?.away ? 'away' : 'failed' });
   }
@@ -107,15 +107,28 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
       if (mine !== turn) return;
       info = next; state = ''; nodes = new Map();
       about();
-    } catch (e) { if (mine !== turn) return; console.warn('SuperSap', e); state = e.state || 'failed'; }
+    } catch (e) { if (mine !== turn) return; console.warn('CrackPie', e); state = e.state || 'failed'; }
     show();
+  }
+  // The form is read at every opening. The one that was shown stays, with its answers, unless the site changed it.
+  async function again() {
+    const mine = turn, old = info;
+    if (!old || stage !== 'form') return;
+    try {
+      const next = read(await ask());
+      if (mine !== turn || info !== old || stage !== 'form' || next.print === old.print) return;
+      asked(next, answers);
+      info = next; nodes = new Map();
+      said = { ok: false, text: 'הטופס של יחידת הביטחון השתנה בינתיים, ולא נשלח כלום. התשובות שלך נשארו, וכדאי לעבור עליהן שוב.' };
+      show();
+    } catch { /* it is read once more before anything is sent */ }
   }
   // What SAP knows about the student is filled in, and stays editable.
   let me = null;
   async function about() {
-    me ||= SuperSapApi.personal().catch(() => { me = null; });
+    me ||= CrackPieApi.personal().catch(() => { me = null; });
     const put = (test, value) => { const f = value && info.fields.find((q) => !q.hidden && test(q)); if (f && !answers[f.id]) { answers[f.id] = value; const el = nodes.get(f.id)?.querySelector('input'); if (el) el.value = value; } };
-    SuperSapApi.identity().then((id) => { if (info) put(isId, id); }, () => {}); // by itself: neither waits for the other
+    CrackPieApi.identity().then((id) => { if (info) put(isId, id); }, () => {}); // by itself: neither waits for the other
     const x = await me;
     if (!x || !info) return;
     const words = x.name.split(' ');
@@ -189,7 +202,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
     }
     if (value.length < 7) return;
     looking = setTimeout(async () => {
-      const x = await SuperSapApi.car(value, (make?.choices || []).map((c) => c.name)).catch(() => null);
+      const x = await CrackPieApi.car(value, (make?.choices || []).map((c) => c.name)).catch(() => null);
       if (!x || !info || answers[from.id] !== value) return; // the number changed meanwhile
       const best = (f, text) => text && f?.choices.filter((c) => bare(c.name).length > 1 && bare(text).startsWith(bare(c.name))).sort((a, b) => b.name.length - a.name.length)[0];
       const m = best(make, x.type), c = best(colour, x.color);
@@ -210,7 +223,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
       else if (/^(html|section)$/.test(f.kind)) continue;
       else if (f.must && !value) wrong[f.id] = /^(consent|checkbox)$/.test(f.kind) ? 'צריך לסמן כדי להמשיך.' : 'צריך למלא.';
       else if (value && isId(f) && !/^\d{9}$/.test(value)) wrong[f.id] = 'מספר תעודת הזהות הוא 9 ספרות, כולל ספרת הביקורת.';
-      else if (value && isId(f) && !SuperSapApi.validId(value) && sure !== value) { sure = value; wrong[f.id] = 'ספרת הביקורת לא מתאימה למספר. אם הוא נכון, לוחצים שוב על המשך.'; }
+      else if (value && isId(f) && !CrackPieApi.validId(value) && sure !== value) { sure = value; wrong[f.id] = 'ספרת הביקורת לא מתאימה למספר. אם הוא נכון, לוחצים שוב על המשך.'; }
       else if (value && f.max && (value.length < f.min || value.length > f.max)) wrong[f.id] = 'המספר לא שלם.';
       else if (value && f.kind === 'email' && !/^\S+@\S+\.\S+$/.test(value)) wrong[f.id] = 'הכתובת לא תקינה.';
     }
@@ -279,7 +292,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
         ({ form, page: at } = answer);
       }
     } catch (e) {
-      console.warn('SuperSap', e);
+      console.warn('CrackPie', e);
       said = e.changed ? { ok: false, text: 'הטופס של יחידת הביטחון השתנה בינתיים, ולא נשלח כלום. התשובות שלך נשארו, וכדאי לעבור עליהן שוב.' }
         : last ? { ok: false, text: 'יחידת הביטחון לא ענתה אם הבקשה התקבלה. לפני ששולחים שוב, כדאי לבדוק אם הגיע מייל.', more: PLACE.trim() }
           : { ok: false, text: 'לא הצלחתי להשלים את הטופס מול יחידת הביטחון, והבקשה לא נשלחה. אפשר לנסות שוב.' };
@@ -301,7 +314,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
   const FILLED = /^(radio|select|checkbox|consent|fileupload|text|email|date|html|section|textarea)$/;
   function drawForm() {
     const visible = asked(info, answers), all = info.fields.filter(visible), odd = all.find((f) => !FILLED.test(f.kind));
-    if (odd) return [h('p', { className: 'notice' }, 'בטופס יש שאלה ש-SuperSap עוד לא יודע להציג, ולכן צריך למלא אותו באתר. ', h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer' }, 'פתיחת הטופס'))];
+    if (odd) return [h('p', { className: 'notice' }, 'בטופס יש שאלה ש-CrackPie עוד לא יודע להציג, ולכן צריך למלא אותו באתר. ', h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer' }, 'פתיחת הטופס'))];
     const consent = (f) => f.kind === 'consent' && f.page === 1, kinds = all.filter((f) => f.page < 3 && !consent(f)), out = [];
     out.push(h('section', { className: 'where' }, h('h3', {}, 'איזה תו'), h('div', { className: 'form permit' }, ...kinds.map(marked))));
     if (kinds.some((f) => f.must && !answers[f.id]) || !kinds.some((f) => f.page === 2)) return out; // everything after this depends on it
@@ -320,7 +333,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
     out.push(stage === 'form' ? h('div', { className: 'actions' }, button('המשך לאישור', onward, 'pill primary'))
       : h('div', { className: 'window' }, h('div', {}, h('b', {}, 'לשלוח את הבקשה ליחידת הביטחון?'), h('small', { dir: 'auto' }, kind.choices?.find((c) => c.value === answers[kind.id])?.name || ''),
         plate && answers[plate.id] ? h('small', {}, 'מספר רכב: ', ltr(answers[plate.id])) : '', h('small', {}, papers === 1 ? 'קובץ אחד' : `${papers} קבצים`), h('small', {}, 'הבקשה יוצאת בשמך, עם הפרטים וההתחייבויות שסימנת.')),
-      h('div', { className: 'actions' }, button(stage === 'sending' ? step : 'אישור ושליחה', send, 'pill primary', { disabled: stage === 'sending' }), button('חזרה לעריכה', () => { stage = 'form'; show(); }, undefined, { disabled: stage === 'sending' }))));
+      h('div', { className: 'actions' }, button(stage === 'sending' ? step : 'אישור ושליחה', send, 'pill primary', { disabled: stage === 'sending', 'aria-busy': String(stage === 'sending') }), button('חזרה לעריכה', () => { stage = 'form'; show(); }, undefined, { disabled: stage === 'sending' }))));
     return out;
   }
   function show() {
@@ -340,7 +353,7 @@ globalThis.SuperSapPermit = ({ h, ltr, head, here, links, tools }) => {
   function screen() {
     head('תו חניה', false, h('a', { className: 'pill soft-fill', href: SITE, target: '_blank', rel: 'noopener noreferrer' }, 'הטופס באתר'));
     box = { said: h('div', { role: 'status', className: 'said' }), form: h('div'), end: null };
-    if (info || state === 'loading') show(); else load();
+    if (info || state === 'loading') { show(); again(); } else load();
     return [box.said, box.form, links()];
   }
   return { screen, read, asked };

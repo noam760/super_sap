@@ -66,7 +66,7 @@
   });
 
   // year: the catalogue the student chose. years: all those that state this programme, newest first.
-  SuperSapApi.required = ({ code, name, degree } = {}, year) => {
+  CrackPieApi.required = ({ code, name, degree } = {}, year) => {
     // Two programmes share this code. Only the double degree also names physics.
     const old = code === '004141-1-000' && !/פי[זס]יקה/.test(degree || '') ? [162, 124.5, 25.5] : four[code] || three[code];
     const rows = { [NEW]: code in changed ? changed[code] : old, [OLD]: old };
@@ -83,10 +83,10 @@
   // The number of the faculty, as the catalogue numbers its chapters, opens the programme's code.
   const FACULTIES = { '001': 'הנדסה אזרחית וסביבתית', '003': 'הנדסת מכונות', '004': 'הנדסת חשמל ומחשבים', '005': 'הנדסה כימית', '006': 'הנדסת ביוטכנולוגיה ומזון', '008': 'הנדסת אווירונוטיקה וחלל', '009': 'מדעי הנתונים וההחלטות',
     '010': 'מתמטיקה', '011': 'פיזיקה', '012': 'כימיה', '013': 'ביולוגיה', '020': 'ארכיטקטורה ובינוי ערים', '021': 'חינוך למדע וטכנולוגיה', '023': 'מדעי המחשב', '027': 'רפואה', '031': 'מדע והנדסה של חומרים', '033': 'הנדסה ביו-רפואית' };
-  SuperSapApi.facultyOf = (code) => FACULTIES[/^(\d{3})\d{3}-/.exec(code || '')?.[1]] || '';
+  CrackPieApi.facultyOf = (code) => FACULTIES[/^(\d{3})\d{3}-/.exec(code || '')?.[1]] || '';
   // The site of each faculty, from the Technion's own list (www.technion.ac.il/en/all-faculties, December 2026), and
   // after a space where its Hebrew first page is, on the sites that open in English.
   const SITES = { '001': 'cee', '003': 'meeng', '004': 'ece ?lang=he', '005': 'chemeng', '006': 'biotech', '008': 'aerospace he/', '009': 'dds he/', '010': 'math', '011': 'phys he/', '012': 'chemistry', '013': 'biology',
     '020': 'architecture he/', '021': 'edu', '023': 'www.cs he/', '027': 'md %D7%91%D7%99%D7%AA/', '031': 'materials he/', '033': 'bme' };
-  SuperSapApi.facultySite = (name) => { const [number] = Object.entries(FACULTIES).find(([, x]) => x === name) || []; if (!number) return ''; const [site, hebrew = ''] = SITES[number].split(' '); return `https://${site}.technion.ac.il/${hebrew}`; };
+  CrackPieApi.facultySite = (name) => { const [number] = Object.entries(FACULTIES).find(([, x]) => x === name) || []; if (!number) return ''; const [site, hebrew = ''] = SITES[number].split(' '); return `https://${site}.technion.ac.il/${hebrew}`; };
 })();

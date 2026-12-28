@@ -2,7 +2,7 @@
 // portal's origin with the session the student is already signed in to.
 // Everything here may be repeated and cached. Calls that change something in SAP
 // belong in actions.js, including those that SAP exposes as a plain GET.
-// Exposes globalThis.SuperSapApi.
+// Exposes globalThis.CrackPieApi.
 (() => {
   const ODATA = '/sap/opu/odata/';
   const CATALOG = 'sap/Z_CM_EV_CDIR_DATA_SRV/';
@@ -18,20 +18,22 @@
   const query = (params) => Object.entries({ 'sap-client': '700', 'sap-language': 'HE', ...params })
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-  async function plain(base, path) {
-    const r = await fetch(ODATA + base + path, { headers: { ...HEADERS, Accept: 'application/json' } });
+  // A read that SAP never answers ends as a failure, and can be tried again. The longest lists take it many seconds.
+  const PATIENCE = 90e3;
+  async function plain(base, path, language = 'he') {
+    const r = await fetch(ODATA + base + path, { headers: { ...HEADERS, 'Accept-Language': language, Accept: 'application/json' }, signal: AbortSignal.timeout(PATIENCE) });
     if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
     return r.json();
   }
 
   // SAP's own pages send their reads inside a $batch request.
-  async function batch(base, path) {
-    const id = 'batch_supersap';
+  async function batch(base, path, language = 'he') {
+    const id = 'batch_crackpie';
     const body = [`--${id}`, 'Content-Type: application/http', 'Content-Transfer-Encoding: binary', '',
-      `GET ${path} HTTP/1.1`, 'Accept: application/json', 'Accept-Language: he', 'DataServiceVersion: 2.0',
+      `GET ${path} HTTP/1.1`, 'Accept: application/json', `Accept-Language: ${language}`, 'DataServiceVersion: 2.0',
       'MaxDataServiceVersion: 2.0', '', '', `--${id}--`, ''].join('\r\n');
     const r = await fetch(`${ODATA}${base}$batch?sap-client=700`, {
-      method: 'POST', body, headers: { ...HEADERS, Accept: 'multipart/mixed', 'Content-Type': `multipart/mixed;boundary=${id}` },
+      method: 'POST', body, headers: { ...HEADERS, 'Accept-Language': language, Accept: 'multipart/mixed', 'Content-Type': `multipart/mixed;boundary=${id}` }, signal: AbortSignal.timeout(PATIENCE),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const text = await r.text();
@@ -54,6 +56,34 @@
     document.documentElement.append(frame);
   })));
 
+  // ---- the same in English, for the other languages (tongue.js) ----
+  // Read after the Hebrew, a few at a time, so nothing waits for it. What fails is asked for with the next reading.
+  const tongue = globalThis.CrackPieTongue, waits = [], onway = new Set();
+  let runs = 0;
+  function twin(path, base, he) {
+    const key = base + path;
+    if (!tongue?.want() || onway.has(key) || !path.includes('sap-language=HE') || /^EObjectSet\?/.test(path) || !tongue.unknown(he).length) return; // the lessons of all the rooms are only hours
+    onway.add(key); waits.push({ path, base, he, key });
+    run();
+  }
+  async function run() {
+    if (runs >= 3) return;
+    runs++;
+    for (let x = waits.shift(); x; x = waits.shift()) {
+      try {
+        const path = x.path.replace('sap-language=HE', 'sap-language=EN'), { d } = await plain(x.base, path, 'en').catch(() => batch(x.base, path, 'en'));
+        const en = d?.results || d;
+        if (/^GObjectSet\?/.test(path)) for (const r of en) tongue.learn(BUILDINGS[(r.Short || '').split('-')[0]], r.Building, { lasts: true });
+        tongue.both(x.he, en, { lasts: x.base === CATALOG || /^TreeOnUserDemandSet/.test(path) });
+      } catch { /* stays in Hebrew */ }
+      onway.delete(x.key);
+    }
+    runs--;
+    if (!runs) studentName().catch(() => {}); // SAP remembers the last language it was asked in: back to Hebrew
+  }
+  // Another language was chosen: also what was already read.
+  const english = () => { for (const x of cache.values()) x.load.then((he) => twin(x.path, x.base, he), () => {}); };
+
   function get(path, base = CATALOG, ttl = Infinity) {
     const key = base + path;
     const hit = cache.get(key);
@@ -62,16 +92,18 @@
       .catch(() => wake().then(() => plain(base, path)))
       .then((j) => {
         if (!Array.isArray(j?.d?.results)) throw new Error('unexpected answer');
+        twin(path, base, j.d.results);
         return j.d.results;
       });
-    cache.set(key, { at: Date.now(), load });
+    cache.set(key, { at: Date.now(), load, path, base });
     load.catch(() => { if (cache.get(key)?.load === load) cache.delete(key); }); // let the user retry
     return load;
   }
 
   // A single entity, always fresh. 403 and 404 are answers about the entity, not a missing session.
   const one = async (path, base) => (await plain(base, path).catch((e) => { if (e.status === 403 || e.status === 404) throw e; }).then((j) => j || wake().then(() => plain(base, path)))).d;
-  const forget = () => { for (const key of cache.keys()) if (!key.startsWith(CATALOG)) cache.delete(key); };
+  // The catalogue is kept, except for the sets in it that are named here.
+  const forget = (...sets) => { for (const key of cache.keys()) if (!key.startsWith(CATALOG) || sets.some((s) => key.startsWith(`${CATALOG}${s}?`) || key.startsWith(`${CATALOG}${s}(`))) cache.delete(key); };
 
   const date = (s) => new Date(Number(/\d+/.exec(s || '')?.[0] || 0));
   // SAP writes a moment as "20270321235959" in some answers and as /Date(..)/ in others. null when there is none.
@@ -99,10 +131,10 @@
       .map((s) => ({ ...s, id: `${s.year}-${s.session}`, name: semesterName(s.year, s.session) }))
       .sort((a, b) => a.id.localeCompare(b.id));
     if (!all.length) throw new Error('no semesters');
-    const now = Date.now();
-    let current = all.findIndex((s) => s.end.getTime() + 864e5 > now);
-    if (current < 0) current = all.length - 1;
-    return { list: all, current: all[current].id };
+    // A semester goes on until its last exam, a few days into the next one. The current one is the last that has begun.
+    const now = Date.now(), open = all.filter((s) => s.end.getTime() + 864e5 > now), begun = open.filter((s) => s.begin.getTime() <= now);
+    const current = begun.reduce((a, b) => (b.begin > a.begin ? b : a), begun[0]) || open[0] || all.at(-1);
+    return { list: all, current: current.id };
   }
 
   async function courses(sem) {
@@ -114,12 +146,14 @@
     }));
   }
 
-  const people = (x) => list(x).map((p) => [(p.Title || '').trim() === '-' ? '' : p.Title, p.FirstName, p.LastName]
-    .map((s) => (s || '').trim()).filter(Boolean).join(' ')).filter(Boolean);
+  const person = tongue?.person || ((p) => [(p.Title || '').trim() === '-' ? '' : p.Title, p.FirstName, p.LastName].map((s) => (s || '').trim()).filter(Boolean).join(' '));
+  const people = (x) => list(x).map(person).filter(Boolean);
 
-  // "יום ראשון 14:30-16:30, יום שלישי 10:30-11:30" -> meetings
+  // "יום ראשון 14:30-16:30, יום שלישי 10:30-11:30" -> meetings. After them may come those that are held at another time.
+  const bareText = (summary) => (summary || '').replace(/[\u0591-\u05C7]/g, '');
+  const except = (summary) => /יוצא מן הכלל:([^]*)/.exec(bareText(summary))?.[1].trim() || '';
   function times(summary) {
-    const text = (summary || '').replace(/[\u0591-\u05C7]/g, '').replace(/יוצא מן הכלל:.*/, '');
+    const text = bareText(summary).replace(/יוצא מן הכלל:[^]*/, '');
     return [...text.matchAll(/יום (\S+?) (\d\d:\d\d)\s*-\s*(\d\d:\d\d)/g)].map(([, d, from, to]) => ({
       day: DAYS.findIndex((name) => name === d || (d.length > 2 && name.startsWith(d))), from, to,
     })).filter((t) => t.day >= 0 && t.from < t.to);
@@ -217,7 +251,7 @@
     return rows.filter((r) => Number(r.CourseID)).map((r) => {
       const year = String(Number(r.AcadYearID) || ''), session = String(Number(r.SessionID) || ''), mark = (r.Results || '').trim();
       return { id: r.CourseID, name: title(r.CourseName), points: points(r.AttemptedCredits) || points(r.Credits), code: r.StatusCode, status: bare(r.Status),
-        mark: { P: 'עבר', F: 'נכשל' }[mark] || mark, sem: `${year}-${session}`, semester: semesterName(year, session) || '' };
+        mark: { P: 'עבר', F: 'נכשל' }[mark] || mark, kind: r.ProgramType || '', sem: `${year}-${session}`, semester: semesterName(year, session) || '' };
     });
   }
 
@@ -250,6 +284,32 @@
     }]));
   }
 
+  // The rooms where lessons are held, and the lessons of the whole semester in them: { rooms, lessons, whole }.
+  // A lesson in more than one room does not say which is when, so it takes all of its rooms. whole: whether every room is known.
+  const day = (s) => (Number(/\d+/.exec(s || '')?.[0]) ? date(s).toISOString().slice(0, 10) : '');
+  async function classrooms(sem) {
+    const filter = `Peryr eq '${sem.year}' and Perid eq '${sem.session}'`;
+    const [all, events, names] = await Promise.all([get(`GObjectSet?${query({ $top: 5000, $filter: filter, $select: 'Otjid,Short,Building,Capacity,RId,RName' })}`),
+      get(`EObjectSet?${query({ $skip: 0, $top: 10000, $filter: filter, $select: 'Otjid,RoomText,ScheduleSummary,FirstDate,LastDate' })}`, CATALOG, 30 * LIVE), rooms(sem)]);
+    let whole = true;
+    const lessons = [], queue = events.filter((e) => e.RoomText?.trim());
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let e = queue.shift(); e; e = queue.shift()) {
+        let where = [e.RoomText.trim()];
+        if (!/^\d+-\S+$/.test(where[0])) {
+          try { where = (await get(`EObjectSet(Otjid='${encodeURIComponent(e.Otjid)}',Peryr='${sem.year}',Perid='${sem.session}')/Rooms?${query({ $select: 'Otjid,Short' })}`)).map((r) => r.Short); } catch { whole = false; continue; }
+        }
+        lessons.push({ rooms: where, times: times(e.ScheduleSummary), except: except(e.ScheduleSummary), from: day(e.FirstDate), to: day(e.LastDate) });
+      }
+    }));
+    const used = new Set(lessons.flatMap((l) => l.rooms));
+    return { lessons, whole, rooms: all.filter((r) => used.has(r.Short) && /^(כתה לשיעור|אודיטוריום)$/.test(r.RName) && names.has(r.Short))
+      .map((r) => ({ id: r.Otjid.replace(/^G\s*/, ''), code: r.Short, ...names.get(r.Short), seats: Number(r.Capacity) || 0, hall: r.RName === 'אודיטוריום' })) };
+  }
+  // The exams in one room. Without hours, SAP has not published them yet.
+  const roomExams = async (sem, id) => (await get(`RessourceExamSet?${query({ $filter: `ROtype eq 'G' and RObjid eq '${id}' and Peryr eq '${sem.year}' and Perid eq '${sem.session}'`, $select: 'RObjid,CeOtjid,CeOfferno,ExamDate,ExamBegTime,ExamEndTime' })}`, CATALOG, 30 * LIVE))
+    .filter((r) => day(r.ExamDate)).map((r) => ({ day: day(r.ExamDate), time: hours(r) }));
+
   // The student's coming exams, midterms included, with the room SAP assigned. An exam is a
   // row without a parent; its rooms are the rows under it, and only a row with a booking
   // status is this student's. Exams SAP has not put on the student's list yet are taken
@@ -274,7 +334,7 @@
 
   // Final-grade averages by semester, newest first.
   async function grades(id) {
-    const { data, error } = await chrome.runtime.sendMessage({ type: 'supersap:grades', id });
+    const { data, error } = await chrome.runtime.sendMessage({ type: 'crackpie:grades', id });
     if (error) throw new Error('grades');
     const season = { '01': 200, '02': 201, '03': 202 };
     return Object.keys(data).filter((k) => /^\d{6}$/.test(k)).sort().reverse().flatMap((k) => {
@@ -347,7 +407,8 @@
 
   // One request with its documents and with what SAP lets the student do about it.
   async function request(row) {
-    const d = await one(`${row.ref}?${query({ $expand: 'AllowedActionSet,GenDocSet,RequiredDocSet,GeneralSet' })}`, REQUESTS);
+    const path = `${row.ref}?${query({ $expand: 'AllowedActionSet,GenDocSet,RequiredDocSet,GeneralSet' })}`, d = await one(path, REQUESTS);
+    twin(path, REQUESTS, d);
     const general = list(d.GeneralSet)[0] || d.GeneralSet || {};
     return {
       note: general.Note_Text || general.Reason || '',
@@ -371,10 +432,13 @@
     // programme the credits are counted together, so no single requirement fits.
     const { list: all, current } = await semesters();
     const s = all.find((x) => x.id === current);
-    const known = await Promise.all(programmes.map((p) => one(`ScObjectSet(Otjid='SC${p.ProgramOfStudyID}',Peryr='${s.year}',Perid='${s.session}')?${query({})}`, CATALOG).catch(() => null)));
+    const known = await Promise.all(programmes.map((p) => {
+      const path = `ScObjectSet(Otjid='SC${p.ProgramOfStudyID}',Peryr='${s.year}',Perid='${s.session}')?${query({})}`;
+      return one(path, CATALOG).then((d) => { twin(path, CATALOG, d); return d; }, () => null);
+    }));
     const own = programmes.length === 1 ? known[0] : null;
     return { done: taken('02', 'Credits'), now: taken('01', 'AttemptedCredits'), tracks: [...new Set(known.map((x) => (x?.Name || '').trim()).filter(Boolean))], programme: own ? { code: own.Short, name: own.Name, degree: own.ZzQualifications } : null,
-      faculties: [...new Set(known.map((x) => globalThis.SuperSapApi.facultyOf(x?.Short)).filter(Boolean))] };
+      faculties: [...new Set(known.map((x) => globalThis.CrackPieApi.facultyOf(x?.Short)).filter(Boolean))] };
   }
 
   // ---- screens that the student may add (campus.js) ----
@@ -382,6 +446,7 @@
   async function single(path, base) {
     const j = await plain(base, path).catch(() => batch(base, path)).catch(() => wake().then(() => plain(base, path)));
     if (!j?.d) throw new Error('unexpected answer');
+    twin(path, base, j.d);
     return j.d;
   }
   const files = (x) => list(x).map((d) => ({ name: (d.FileName || d.DocTypeText || d.ComponentText || '').trim(), kind: (d.DocTypeText || '').trim(), status: bare(d.StatusT), url: d.FileName ? sameOrigin(d.__metadata?.media_src) : '' })).filter((d) => d.name);
@@ -416,6 +481,9 @@
         country: title(a.CountryName), phone: phone('', a.MobileNo || a.Telephone || a.TelNo) })),
     };
   }
+
+  // The student number alone, to tell whether what is kept in this browser belongs to whoever signed in.
+  const studentNumber = async () => ((await single(`HeaderDetailsSet(StudentObjid='')?${query({})}`, DETAILS)).StudentNumber || '').replace(/^0+/, '');
 
   // "בדיקת גמר תואר": SAP's own check of the degree, one per programme.
   const AUDIT = 'sap/ZCM_PM_STUDENT_DEGREE_AUDIT_SRV/';
@@ -498,7 +566,7 @@
 
   // The student's first and last name, from the service every SAP home screen starts with.
   async function studentName(language = 'HE') {
-    const r = await fetch(`/sap/bc/ui2/start_up?sap-client=700&sap-language=${language}`, { headers: { Accept: 'application/json' } });
+    const r = await fetch(`/sap/bc/ui2/start_up?sap-client=700&sap-language=${language}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(PATIENCE) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const { firstName: first, lastName: last, fullName } = await r.json();
     return title(first && last ? `${first} ${last}` : fullName || first || '');
@@ -567,6 +635,6 @@
     return found.filter((t) => t.name && t.url);
   }
 
-  globalThis.SuperSapApi = { DAYS, LAUNCHPAD, tiles, semesters, courses, groups, exams, examTimes, myExams, rooms, grades, languages, registered, places, pinned, windows, requests, request, credits, details, prerequisites, results, missing, fees, personal, identity, latinName, validId, audit, graduation, thesis, timesheet, approvals, degreeRequests, degreeProgrammes, degreeCourses, studentName, plan, kind, kinds,
+  globalThis.CrackPieApi = { DAYS, english, LAUNCHPAD, tiles, semesters, courses, groups, exams, examTimes, myExams, rooms, classrooms, roomExams, grades, languages, registered, places, pinned, windows, requests, request, credits, details, prerequisites, results, missing, fees, personal, studentNumber, identity, latinName, validId, audit, graduation, thesis, timesheet, approvals, degreeRequests, degreeProgrammes, degreeCourses, studentName, plan, kind, kinds,
     internal: { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, wake, forget, list, date } };
 })();

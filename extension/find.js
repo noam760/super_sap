@@ -1,13 +1,13 @@
 // The search on the home screen: one field that leads straight to a screen, a course, an exam, a request, a grade
-// or a charge. It looks only in what SuperSap already read or reads from SAP by itself, and nothing that is typed is
-// sent anywhere. Exposes globalThis.SuperSapFind.
-globalThis.SuperSapFind = ({ h, icon, ltr, num, phone, screens, open, actions, sources, today }) => {
+// or a charge. It looks only in what CrackPie already read or reads from SAP by itself, and nothing that is typed is
+// sent anywhere. Exposes globalThis.CrackPieFind.
+globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, sources, today }) => {
   const LOOK = 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21';
   // Other words that students use for the same screen.
   const ALSO = {
     home: 'קורסים מקצועות הלימודים שלי courses', register: 'הרשמה להירשם ביטול רישום החלפת קבוצה ממתינים registration', pinned: 'שמורים מועדפים', catalog: 'חיפוש קורס מקצוע פקולטה סילבוס catalog',
-    requests: 'אישור לימודים אישור סטודנט תדפיס גיליון ציונים טופס טפסים מסמכים בקשה requests', guests: 'רכב כניסה מבקר אורחים שער guest', exams: 'מבחן מבחנים בחינות מועד א מועד ב בוחן חדר exams', bookme: 'ספריה ספרייה חדר לימוד חדרים מקום ללמוד bookme',
-    cheesefork: 'cheesefork מערכת', marks: 'ציון ממוצע סריקה grades', timetable: 'שיעורים לוח שעות מערכת שבוע timetable schedule', degree: 'נקז נקודות זכות התקדמות credits', print: 'מדפסת להדפיס print', parking: 'חנייה חניון רכב תו parking',
+    requests: 'אישור לימודים אישור סטודנט תדפיס גיליון ציונים טופס טפסים מסמכים בקשה requests', guests: 'רכב כניסה מבקר אורחים שער guest', exams: 'מבחן מבחנים בחינות מועד א מועד ב בוחן חדר exams', projects: 'פרויקט מעבדה מעבדות התמחות פרויקט א פרויקט ב פרויקט גמר מחקר מנחה labadmin project projects lab labs', bookme: 'ספריה ספרייה חדר לימוד חדרים מקום ללמוד חדר נגינה מוזיקה עורך דין ציוד מעבדה bookme', rooms: 'כיתה ריקה חדר פנוי כיתה פנויה מקום ללמוד אודיטוריום classroom free room',
+    cheesefork: 'cheesefork מערכת', marks: 'ציון ממוצע מצטבר סמסטריאלי מצב אקדמי תקין לא תקין סריקה grades average', timetable: 'שיעורים לוח שעות מערכת שבוע timetable schedule', degree: 'נקז נקודות זכות התקדמות credits', print: 'מדפסת להדפיס print', parking: 'חנייה חניון רכב תו parking',
     year: 'לוח שנה אקדמי חופשה חופש חג חגים מתי מתחיל נגמר סמסטר calendar holidays', places: 'מפה מפת קמפוס איפה בניין בניינים חניה חנייה מקלט מיגונית שער הגעה גוגל map maps parking building',
     payments: 'תשלום לשלם שכר לימוד שכל חוב כסף מעונות שכר דירה מלגה זיכוי payments', personal: 'כתובת טלפון מייל פרטים אישיים עדכון', audit: 'סיום תואר השלמות', graduation: 'סגירת תואר דיפלומה', thesis: 'מחקר מנחה thesis', hours: 'שעות עבודה משכורת מתרגל', approvals: 'שעות עובדים', substitutions: 'המרת קורס החלפה', additions: 'הוספת מקצוע',
   };
@@ -17,7 +17,7 @@ globalThis.SuperSapFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
 
   // How well a text answers what was typed: 0 is not at all. The beginning of a word is worth more than its middle.
   function score(words, name, more = '') {
-    const a = ` ${plain(name)} ${tight(name)}`, b = ` ${plain(more)} ${tight(more)}`;
+    const other = CrackPieTongue.also(name), a = ` ${plain(name)} ${tight(name)} ${plain(other)}`, b = ` ${plain(more)} ${tight(more)}`;
     let sum = 0;
     for (const w of words) {
       const at = a.startsWith(` ${w}`) ? 8 : a.includes(` ${w}`) ? 6 : b.includes(` ${w}`) ? 4 : w.length > 2 && a.includes(w) ? 2 : w.length > 2 && b.includes(w) ? 1
@@ -36,7 +36,7 @@ globalThis.SuperSapFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
     for (const [key, load] of Object.entries(sources)) Promise.resolve().then(load).then((x) => { mine[key] = x; if (mine === data) draw(); }, () => { mine[key] ??= []; if (mine === data) draw(); });
   }
 
-  const date = (d) => d.toLocaleDateString(SuperSapWords.locale(), { day: 'numeric', month: 'long' });
+  const date = (d) => d.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long' });
   function groups(words) {
     const d = data || {}, one = (name, list) => ({ name, list });
     const seen = new Set((d.mine || []).map((c) => c.id));
@@ -53,7 +53,7 @@ globalThis.SuperSapFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
     ].filter((g) => g.list.length);
   }
 
-  const input = h('input', { type: 'search', 'aria-label': 'חיפוש ב-SuperSap', autocomplete: 'off', enterKeyHint: 'go',
+  const input = h('input', { type: 'search', 'aria-label': 'חיפוש ב-CrackPie', autocomplete: 'off', enterKeyHint: 'go',
     onfocus: gather, oninput: () => { typed = input.value; asked++; shown = 6; gather(); draw(); } });
   const box = h('div', { className: 'found' }), status = h('p', { className: 'soft', role: 'status' });
   const whole = h('div', { className: 'seekall', role: 'search', onkeydown: keys }, h('div', { className: 'find' }, icon(LOOK), input), status, box);
@@ -67,7 +67,7 @@ globalThis.SuperSapFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
     today()?.classList.toggle('seeking', !!words.length);
     if (!words.length) { box.replaceChildren(); status.textContent = ''; return; }
     const all = groups(words), n = all.reduce((sum, g) => sum + g.list.length, 0), waiting = Object.keys(sources).some((k) => !data?.[k]);
-    status.textContent = n ? '' : waiting ? 'מחפש...' : 'לא נמצאו תוצאות. אפשר לנסות מילה אחרת, או מספר קורס.';
+    if (!n && waiting) { if (!status.querySelector('.waiting')) status.replaceChildren(h('span', { className: 'soft' }, 'מחפש...')); } else status.textContent = n ? '' : 'לא נמצאו תוצאות. אפשר לנסות מילה אחרת, או מספר קורס.';
     box.replaceChildren(...all.map((g) => h('section', {}, h('h3', { className: 'section' }, g.name), ...g.list.slice(0, shown).map(row),
       g.list.length > shown ? h('button', { className: 'pill soft-fill', onclick: () => { shown += 30; draw(); } }, `עוד ${g.list.length - shown}`) : '')));
     if (held >= 0) rows()[held]?.focus({ preventScroll: true });

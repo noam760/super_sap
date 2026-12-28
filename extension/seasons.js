@@ -1,7 +1,7 @@
 // The drawings of the year: holidays, fasts, days of remembrance and the days of the semesters. They are made with
 // the pen of doodles.js, on the same page of 120 by 100, and take the place of the drawing of the hour on their day.
 // Which day is whose is in year.js.
-globalThis.SuperSapSeasons = ({ make, group, face, play: enter, run, ink, colour, about, round, rays, star, calm, GROUND, MOON }) => {
+globalThis.CrackPieSeasons = ({ make, group, face, play: enter, run, ink, colour, about, round, rays, star, calm, GROUND, MOON }) => {
   // Whoever asked for less motion sees the end of every movement from the start.
   const settle = (el, { offset, ...end }) => { if (calm()) Object.assign(el.style, end); return el; };
   const play = (el, frames, ...timing) => settle(enter(el, frames, ...timing), frames.at(-1));

@@ -1,10 +1,10 @@
 // Screens that the student may add in "התאמה אישית": what SAP offers in screens of its own, drawn here.
 // They read through sap.js, and only the form of a degree request sends something, after a confirmation.
 // Nothing here is stored: it stays in the memory of the page.
-globalThis.SuperSapCampus = ({ h, ltr, icon, num, head, act, peek, go, render, tools }) => {
-  const api = SuperSapApi, { live, button, soft, field, select, required } = tools;
+globalThis.CrackPieCampus = ({ h, ltr, icon, num, head, act, peek, go, render, tools }) => {
+  const api = CrackPieApi, { live, button, soft, field, select, required } = tools;
   const known = new Map(); // screen: what SAP answered last, shown until the new answer arrives
-  const day = (d, more = {}) => (d ? d.toLocaleDateString(SuperSapWords.locale(), { day: 'numeric', month: 'long', year: 'numeric', ...more }) : '');
+  const day = (d, more = {}) => (d ? d.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long', year: 'numeric', ...more }) : '');
   const money = (n, currency = 'ILS') => ltr(new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n || 0));
   const inSap = (hash, name = 'פתיחה ב-SAP', className = 'pill soft-fill') => h('a', { className, href: `${api.LAUNCHPAD}#${hash}`, target: '_blank', rel: 'noopener noreferrer' }, name);
   const empty = (title, text, ...more) => h('div', { className: 'empty' }, h('h3', {}, title), h('p', {}, text), ...more);
@@ -86,7 +86,7 @@ globalThis.SuperSapCampus = ({ h, ltr, icon, num, head, act, peek, go, render, t
     const shown = month, move = (n) => { month = new Date(shown.getFullYear(), shown.getMonth() + n, 1); render(); };
     head('גיליון השעות שלי', false, inSap('TimeEntry-manageTimesheet', 'דיווח שעות ב-SAP'));
     const key = `hours ${shown.getFullYear()}-${shown.getMonth()}`;
-    return [h('div', { className: 'actions month' }, button('החודש הקודם', () => move(-1)), h('b', {}, shown.toLocaleDateString(SuperSapWords.locale(), { month: 'long', year: 'numeric' })), button('החודש הבא', () => move(1))),
+    return [h('div', { className: 'actions month' }, button('החודש הקודם', () => move(-1)), h('b', {}, shown.toLocaleDateString(CrackPieWords.locale(), { month: 'long', year: 'numeric' })), button('החודש הבא', () => move(1))),
       live(() => api.timesheet(shown.getFullYear(), shown.getMonth()).then((x) => { known.set(key, x); return x; }), (all) => (all.length ? all.map((job) => h('section', {}, section(job.name), job.entries.length ? h('div', { className: 'window' }, h('div', {}, h('small', {}, 'סך הכול החודש'), h('b', { className: 'big' }, `${num(job.total)} שעות`))) : soft('לא דווחו שעות בחודש הזה.'),
         job.entries.length ? h('ul', { className: 'asks' }, ...job.entries.map((e) => h('li', {}, h('span', { className: 'name' }, day(e.at, { weekday: 'long', month: 'numeric', year: undefined }), h('small', {}, e.from ? ltr(`${e.from}-${e.to}`) : '', e.from && e.text ? ', ' : '', e.text ? h('bdi', {}, e.text) : '', e.reason ? h('bdi', {}, ` (${e.reason})`) : '')),
           e.status ? h('span', { className: e.status === 'נדחה' ? 'state owed' : 'state' }, e.status) : '', h('b', {}, `${num(e.hours)} שעות`)))) : ''))
@@ -128,7 +128,7 @@ globalThis.SuperSapCampus = ({ h, ltr, icon, num, head, act, peek, go, render, t
       const text = input.value.trim(), mine = ++asked;
       hits.replaceChildren(); status.textContent = '';
       if (text.length < 2) return;
-      status.textContent = 'מחפש...';
+      status.replaceChildren(h('span', { className: 'soft' }, 'מחפש...'));
       const found = await api.degreeCourses(kind, text).catch(() => null);
       if (mine !== asked) return;
       status.textContent = !found ? 'החיפוש ב-SAP נכשל. אפשר לנסות שוב.' : found.length ? '' : 'לא נמצא קורס כזה.';

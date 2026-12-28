@@ -1,7 +1,7 @@
 // The academic calendar of the Technion as a screen. The dates were read from the wall calendar of the senate's
 // secretariat (FILE below). When it publishes a new one, DAYS and FILE are replaced together, and so are the lines
 // of the names in words.js.
-globalThis.SuperSapYear = ({ h, head, tools }) => {
+globalThis.CrackPieYear = ({ h, head, tools }) => {
   const { button, soft } = tools;
   const FILE = 'https://senatesecretariat.net.technion.ac.il/files/2026/08/%D7%9C%D7%95%D7%97-%D7%A7%D7%99%D7%A8-2026-27-%D7%AA%D7%A9%D7%A4%D7%96.pdf';
   const FIRST = '2026-10', LAST = '2027-11';
@@ -143,8 +143,8 @@ globalThis.SuperSapYear = ({ h, head, tools }) => {
   const WEEK = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
   const utc = (day) => new Date(`${day}T12:00:00Z`), iso = (d) => d.toISOString().slice(0, 10), add = (day, n) => iso(new Date(utc(day).getTime() + n * 864e5));
-  const today = () => SuperSapCalendar.local(new Date());
-  const show = (day, form) => utc(day).toLocaleDateString(SuperSapWords.locale(), { timeZone: 'UTC', ...form });
+  const today = () => CrackPieCalendar.local(new Date());
+  const show = (day, form) => utc(day).toLocaleDateString(CrackPieWords.locale(), { timeZone: 'UTC', ...form });
   const apart = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
   const on = (day) => DAYS.filter((e) => e.from <= day && day <= e.to);
   const step = (at, n) => { const [y, m] = at.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1, 12)).toISOString().slice(0, 7); };
@@ -160,12 +160,24 @@ globalThis.SuperSapYear = ({ h, head, tools }) => {
     const last = PERIODS.findLast((e) => (e.name.startsWith('סיום') ? e.from < day : e.from <= day));
     return !on(day).some((e) => e.off || e.free) && !(last?.name.startsWith('סיום') && day <= DAYS.at(-1).to);
   }
+  // What a day is for the classrooms: whether the Technion is closed, whether there are lessons, and the day of the week
+  // whose lessons are held on it. On a few days those of another day are.
+  function kindOf(day) {
+    const as = on(day).map((e) => /^לימודים במתכונת יום ([א-ו])'/.exec(e.name)?.[1]).find(Boolean), weekday = utc(day).getUTCDay();
+    return { closed: weekday === 6 || on(day).some((e) => e.off), lessons: lessons(day), weekday: as ? WEEK.indexOf(as) : weekday };
+  }
+  // The lessons of a semester, { start, end }, or null when this calendar does not cover it. SAP knows only when its exams end.
+  function term(sem) {
+    const name = { 200: 'חורף', 201: 'אביב', 202: 'קיץ' }[sem.session], from = iso(sem.begin), to = iso(sem.end);
+    const at = PERIODS.findIndex((e) => e.name === `סיום סמסטר ${name}` && from <= e.from && e.from <= to), first = PERIODS[at - 1];
+    return first && !first.name.startsWith('סיום') ? { start: first.from, end: PERIODS[at].from } : null;
+  }
   let month = '', only = '';
 
   // { kind, name, fast } of this moment, or nothing on an ordinary day. name: the reason, as in the calendar.
   // fast: when it ends, and whether that is tomorrow.
   function drawing(now = new Date()) {
-    const day = SuperSapCalendar.local(now), time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const day = CrackPieCalendar.local(now), time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     for (const eve of [false, true]) {
       const at = eve ? add(day, 1) : day, [end, begin] = FASTS[at] || [];
       if (!end || (eve ? !begin || time < begin : time >= end)) continue;
@@ -232,5 +244,5 @@ globalThis.SuperSapYear = ({ h, head, tools }) => {
     draw();
     return [card, chips, body, soft('לפי לוח השנה האקדמית תשפ"ז של מזכירות הסנט. אם פורסם שינוי, הלוח המקורי קובע.')];
   }
-  return { year, drawing, lessons };
+  return { year, drawing, lessons, kindOf, term };
 };

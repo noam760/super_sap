@@ -1,13 +1,13 @@
 // The requests and guest screens. Nothing typed here is stored: a form lives in memory
 // until it is sent, deleted or the page is closed. Moving between screens keeps it.
-globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arrive, stamp }) => {
-  const api = SuperSapApi;
+globalThis.CrackPieScreens = ({ h, ltr, head, act, peek, go, render, turn, arrive, stamp }) => {
+  const api = CrackPieApi;
   const CERTIFICATES = 'PIQ_DUPLICATE'; // SAP's one form for every certificate and transcript
   let rows = null, sheets = null, types = null, visit = null;
   let guest = null, cars = [], sought = '';
   let draft = null; // { type, period, periods, form, lists, error }
 
-  const day = (d) => (Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(SuperSapWords.locale(), { day: 'numeric', month: 'long', year: 'numeric' }));
+  const day = (d) => (Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long', year: 'numeric' }));
   const button = (name, onclick, className = 'pill soft-fill', more = {}) => h('button', { className, onclick, ...more }, name);
   const problem = (text, retry) => h('p', { className: 'notice' }, `${text} `, retry ? h('button', { className: 'pill', onclick: retry }, 'ניסיון נוסף') : '');
   const soft = (text) => h('p', { className: 'soft' }, text);
@@ -155,7 +155,9 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
         if (kind && next.lists.get(kind.id)?.some((o) => o.key === d.key)) await answer(next, kind, d.key);
         const asks = next.form.questions.some((q) => q.visible === true && !locked(q) && !q.value && q.type !== 'FT' && (q.mandatory || next.lists.get(q.id)?.length));
         mine = next;
-        return asks ? () => { draft = next; go('newRequest'); } : '';
+        if (asks || !kind) return () => { draft = next; go('newRequest'); };
+        if (String(kind.value) !== String(d.key)) throw new Error('הטופס של SAP לא קיבל את האישור שנבחר, ולכן לא הוזמן דבר. אפשר להגיש דרך "בקשה אחרת".');
+        return '';
       },
       run: async () => { const { d: a } = await api.submitForm(mine.form); rows = null; return a.FormSubmId && a.FormSubmId !== 'NEW' ? `מספר הבקשה: ${a.FormSubmId}.` : ''; },
       done: 'הבקשה הוגשה.',
@@ -189,6 +191,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
       const state = h('small', {}, f.file || 'עוד לא צורף קובץ');
       const pick = h('input', { type: 'file', hidden: true, onchange: () => {
         const file = pick.files[0];
+        pick.value = ''; // or choosing the same file again would do nothing
         if (file) act({ title: `צירוף קובץ: ${f.name}`, button: 'צירוף הקובץ', text: [`${file.name} יישלח ל-SAP.`], run: () => api.uploadMissing(r, f, file).then(() => ''), done: 'הקובץ צורף. אחרי שכל הקבצים צורפו, צריך לשלוח את ההשלמה.' });
       } });
       return h('li', {}, h('span', { className: 'name' }, f.name, state, f.note ? h('small', {}, f.note) : ''), pick, f.url ? button('צפייה', () => peek(f.file || f.name, f.url), undefined, { 'aria-label': `צפייה ב${f.name}` }) : '', waiting ? button(f.file ? 'החלפת הקובץ' : 'בחירת קובץ', () => pick.click()) : '');
@@ -197,7 +200,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
       if (a.code === 'IADHB') return button('ביטול הבקשה', () => act({ title: `ביטול הבקשה: ${r.name}`, button: 'ביטול הבקשה', danger: true, text: [`בקשה מספר ${r.id} תבוטל ב-SAP.`], run: () => api.decide(r, a.code).then(() => { rows = null; return ''; }), done: 'הבקשה בוטלה.' }), 'pill soft-fill danger-text');
       if (a.code === 'IADHA') return button(a.name || 'אישור ההחלטה', () => act({ title: a.name || 'אישור ההחלטה', button: 'אישור', text: [`האישור של בקשה מספר ${r.id} יישלח ל-SAP.`], run: () => api.decide(r, a.code).then(() => { rows = null; return ''; }), done: 'האישור נשלח.' }), 'pill primary');
       if (a.code === 'IADH4') return button('שליחת ההשלמה', () => act({ title: 'שליחת ההשלמה', button: 'שליחת ההשלמה', text: [`הקבצים שצורפו לבקשה מספר ${r.id} יישלחו לבדיקה.`], run: () => api.sendMissing(r, x.required).then(() => { rows = null; return ''; }), done: 'ההשלמה נשלחה.' }), 'pill primary');
-      return ''; // an action SuperSap does not know is not offered
+      return ''; // an action CrackPie does not know is not offered
     });
     return [
       x.note ? h('p', {}, x.note) : '',
@@ -218,7 +221,8 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
     await Promise.all(at.form.questions.filter((q) => listed(q) && (!only || only.includes(q))).map(async (q) => {
       const parent = parentOf(at.form, q);
       if (parent && !parent.value) { at.lists.set(q.id, []); return; }
-      at.lists.set(q.id, await api.options(at.form, q, parent));
+      const of = parent?.value, list = await api.options(at.form, q, parent);
+      if (parent?.value === of) at.lists.set(q.id, list); // else another one was chosen meanwhile, and its own list is on the way
     }));
     for (const q of at.form.questions) if (listed(q)) reveal(at.form, q);
   }
@@ -310,7 +314,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
   function drawForm(at) {
     const { form } = at, must = required(', ');
     const strange = form.questions.some((q) => q.visible === true && (q.fieldType === 'table' || !/^(FT|DD|RB2?|TB|TA|DF)$/.test(q.type)));
-    if (strange) return [h('p', { className: 'notice' }, 'בטופס הזה יש שדה ש-SuperSap עוד לא יודע להציג, ולכן אי אפשר להגיש אותו מכאן.')];
+    if (strange) return [h('p', { className: 'notice' }, 'בטופס הזה יש שדה ש-CrackPie עוד לא יודע להציג, ולכן אי אפשר להגיש אותו מכאן.')];
     const draw = (q) => {
       if (q.visible !== true) return '';
       if (q.type === 'FT') return plainHtml(q.questionText);
@@ -391,7 +395,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
       search.parentElement?.toggleAttribute('hidden', !!x.blocked || !x.list.length);
       if (x.blocked) return [problem(x.blocked)];
       const row = (g) => h('li', {}, h('span', { className: 'name' }, g.name, h('small', {}, [[g.type, g.color].filter(Boolean).join(' '), g.car && `רכב ${g.car}`].filter(Boolean).join(', '))),
-        h('span', {}, `${g.at.toLocaleDateString(SuperSapWords.locale(), { weekday: 'long', day: 'numeric', month: 'numeric' })} `, g.time ? ltr(g.time) : ''),
+        h('span', {}, `${g.at.toLocaleDateString(CrackPieWords.locale(), { weekday: 'long', day: 'numeric', month: 'numeric' })} `, g.time ? ltr(g.time) : ''),
         iso(g.at) >= today ? button('עריכה', () => open({ ...blank(), ...g, day: iso(g.at) }), undefined, { 'aria-label': `עריכת ההזמנה של ${g.name}` })
           : button('הזמנה חוזרת', () => open({ ...blank(), ...g, number: '', day: '', time: '' }), undefined, { 'aria-label': `הזמנה חוזרת של ${g.name}` }));
       const lists = h('div');
@@ -420,28 +424,30 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
     const tick = (name, key) => h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: g[key], onchange: (e) => { invites.add(g); g[key] = e.target.checked; must.refresh(); } }), name);
     const found = h('p', { className: 'soft wide', role: 'status' });
     const plate = input('מספר רכב', 'car', { inputMode: 'numeric', maxLength: 15 }, { must: true });
+    const plain = () => (g.car || '').replace(/\D/g, '');
+    if (g.of === undefined) g.of = g.type || g.color ? plain() : null; // the number that the make and the colour belong to
     let looking;
     // The registry knows the make and colour by the number. Both stay editable.
     plate.querySelector('input').addEventListener('input', () => {
       clearTimeout(looking);
-      const number = g.car.replace(/\D/g, '');
+      const number = plain();
       found.textContent = '';
       hint('אוטומטי');
+      if (g.of !== null && g.of !== number) set({ type: '', color: '' }, null); // those of another car are not sent with this one
       if (number.length < 7 || number.length > 8) return;
       looking = setTimeout(async () => {
-        found.textContent = 'מחפש את הרכב במאגר הרישוי...';
+        found.replaceChildren(h('span', { className: 'soft' }, 'מחפש את הרכב במאגר הרישוי...'));
         const x = await api.car(number, cars).catch(() => undefined);
-        if (g.car.replace(/\D/g, '') !== number) return;
+        if (plain() !== number) return;
         if (!x) { hint(''); found.textContent = x === null ? 'הרכב לא נמצא במאגר הרישוי. צריך למלא סוג וצבע ידנית.' : 'מאגר הרישוי לא ענה. צריך למלא סוג וצבע ידנית.'; return; }
-        Object.assign(g, { type: x.type, color: x.color });
-        car.querySelector('input').value = x.type;
-        colour.querySelector('input').value = x.color;
-        must.refresh();
+        set({ type: x.type, color: x.color }, number);
         found.textContent = `מולא לפי מאגר הרישוי: ${[x.type, x.model, x.color].filter(Boolean).join(', ')}. כדאי לוודא שזה הרכב הנכון.`;
       }, 400);
     });
     const colour = input('צבע הרכב', 'color', { maxLength: 10 }, { must: true });
     const car = input('סוג הרכב', 'type', { maxLength: 20 }, { must: true });
+    const set = (x, of) => { Object.assign(g, x, { of }); car.querySelector('input').value = x.type; colour.querySelector('input').value = x.color; must.refresh(); };
+    for (const el of [car, colour]) el.addEventListener('input', () => { g.of = plain().length >= 7 ? plain() : null; }); // typed before the number, they wait for it
     // Empty until the number is known, and says that nothing has to be typed.
     const hint = (text) => { for (const f of [car, colour]) { const box = f.querySelector('input'); box.className = 'auto'; box.placeholder = text; } };
     hint('אוטומטי');
@@ -462,7 +468,7 @@ globalThis.SuperSapScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
       if (!must.check()) return;
       act({
         title: g.number ? `עדכון ההזמנה של ${g.name}` : `הזמנת ${g.name}`, button: g.number ? 'שמירת השינויים' : 'שליחת ההזמנה',
-        text: [`הגעה ב-${new Date(`${g.day}T12:00`).toLocaleDateString(SuperSapWords.locale(), { weekday: 'long', day: 'numeric', month: 'long' })} בשעה ${g.time}, רכב ${g.car}.`, g.sendMail ? `דוא"ל יישלח אל ${g.mail}.` : ''].filter(Boolean),
+        text: [`הגעה ב-${new Date(`${g.day}T12:00`).toLocaleDateString(CrackPieWords.locale(), { weekday: 'long', day: 'numeric', month: 'long' })} בשעה ${g.time}, רכב ${g.car}.`, g.sendMail ? `דוא"ל יישלח אל ${g.mail}.` : ''].filter(Boolean),
         run: async () => { await api.invite({ ...g, phone: `${digits().slice(0, 3)}-${digits().slice(3)}` }); invites.delete(g); guest = null; sought = ''; go('guests'); return ''; },
         done: g.number ? 'השינויים נשמרו.' : 'ההזמנה נשלחה.',
       });

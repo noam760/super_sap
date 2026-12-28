@@ -2,16 +2,17 @@
 // site (grades.technion.ac.il) adds the parts of the grade and the scans, for whoever signs in there. It does not
 // open inside another page, so background.js reads its pages with the sign-in the student made there. The web
 // version shows only the grades of SAP. The grades stay in the memory of this page: they are not stored and not sent anywhere.
-globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) => {
-  const site = !globalThis.SuperSapWeb; // whether its pages can be read from here
-  let taken = null, takenFailed = false; // what SAP says
+globalThis.CrackPieMarks = ({ h, icon, ltr, num, head, render, here, stamp }) => {
+  const standing = CrackPieStanding, one = (n) => n.toFixed(1);
+  const site = !globalThis.CrackPieWeb; // whether its pages can be read from here
+  let taken = null, takenFailed = false, averages = null; // what SAP says, and the averages that come out of it
   const SITE = 'https://grades.technion.ac.il/';
   let list = null, state = '', busy = false, tried = 0; // state: '', 'signin' or 'failed'
   let marks = new Map(); // course id there: its rows, 'loading' or 'failed'
   const opened = new Set(), cards = new Map(); // course id: its card on the screen
 
   async function page(id = '') {
-    const answer = await chrome.runtime.sendMessage({ type: 'supersap:marks', id });
+    const answer = await chrome.runtime.sendMessage({ type: 'crackpie:marks', id });
     if (answer?.page) return new DOMParser().parseFromString(answer.page, 'text/html'); // inert: nothing in it runs
     throw Object.assign(new Error('grades'), { signin: !!answer?.signin });
   }
@@ -81,14 +82,14 @@ globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) =>
     if (held) cards.get(id).firstChild.focus({ preventScroll: true });
   }
   function enter(again = false) {
-    SuperSapApi.results().then((x) => { taken = x; takenFailed = false; stamp(true); }, () => { takenFailed = true; stamp(false); }).then(render);
+    CrackPieApi.results().then((x) => { taken = x; takenFailed = false; stamp(true); }, () => { takenFailed = true; stamp(false); }).then(render);
     if (site && (again || !list || state)) load();
   }
   async function signin() {
-    const answer = await chrome.runtime.sendMessage({ type: 'supersap:marks-signin' }).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({ type: 'crackpie:marks-signin' }).catch(() => null);
     if (!answer || answer.error) window.open(SITE, '_blank', 'noopener');
   }
-  if (site) chrome.runtime.onMessage.addListener((m) => { if (m.type === 'supersap:marks-ready') load(); });
+  if (site) chrome.runtime.onMessage.addListener((m) => { if (m.type === 'crackpie:marks-ready') load(); });
   // Coming back from signing in on the other tab.
   const back = () => { if (!document.hidden && here() && state === 'signin' && Date.now() - tried > 1500) load(); };
   window.addEventListener('focus', back);
@@ -100,7 +101,7 @@ globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) =>
     if (found === 'failed') return h('p', {}, 'הציונים של הקורס לא נטענו. ', h('button', { className: 'pill', onclick: () => open(c.id) }, 'ניסיון נוסף'));
     if (!Array.isArray(found)) return h('p', { className: 'soft' }, 'מביא את הציונים...');
     const final = counts(found);
-    return h('div', {}, found.length ? h('ul', { className: 'asks' }, ...found.map((r) => h('li', {}, h('span', { className: 'name' }, r.name, r.at ? h('small', {}, `פורסם ב-${r.at.toLocaleDateString(SuperSapWords.locale(), { day: 'numeric', month: 'long', year: 'numeric' })}`) : ''), r === final ? h('span', { className: 'tag mark' }, 'הציון הקובע') : '',
+    return h('div', {}, found.length ? h('ul', { className: 'asks' }, ...found.map((r) => h('li', {}, h('span', { className: 'name' }, r.name, r.at ? h('small', {}, `פורסם ב-${r.at.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long', year: 'numeric' })}`) : ''), r === final ? h('span', { className: 'tag mark' }, 'הציון הקובע') : '',
       r.scan ? link(r.scan, 'סריקת מבחן') : '',
       r.mark ? h('b', { className: 'mark' }, ltr(r.mark)) : h('span', { className: 'points' }, 'עוד אין ציון'))))
       : h('p', { className: 'soft' }, 'עוד לא פורסמו ציונים בקורס הזה.'),
@@ -114,7 +115,7 @@ globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) =>
     const rest = new Map((list || []).flatMap((x) => x.courses.map((c) => [`${x.at} ${c.number}`, { ...c, sem: x }])));
     for (const c of taken || []) {
       const [year, session] = c.sem.split('-').map(Number), when = year ? year * 10 + session - 199 : 0, key = `${when} ${c.id}`;
-      at(when, c.semester || 'בלי סמסטר').push({ number: c.id, name: c.name, points: c.points, mark: c.mark, status: c.code === '01' ? 'בלימודים' : c.status, failed: c.code === '03', id: rest.get(key)?.id || '' });
+      at(when, c.semester || 'בלי סמסטר').push({ sem: c.sem, number: c.id, name: c.name, points: c.points, mark: c.mark, status: c.code === '01' ? 'בלימודים' : c.status, failed: c.code === '03', id: rest.get(key)?.id || '' });
       rest.delete(key);
     }
     for (const c of rest.values()) at(c.sem.at, c.sem.name).push({ number: c.number, name: c.name, points: 0, mark: '', status: '', id: c.id });
@@ -123,9 +124,40 @@ globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) =>
     for (const c of sorted.flatMap((x) => x.courses)) if (c.id) shown.set(c.id, c);
     return sorted;
   }
+  // What a course does to the average, in words.
+  function effect(c) {
+    const e = c.sem && averages?.of({ id: c.number, sem: c.sem });
+    if (!e) return '';
+    if (e.replaced) return ', לא נספר בממוצע: יש ציון מאוחר יותר';
+    return Math.abs(e.by) < 0.05 ? '' : e.by > 0 ? `, מעלה את הממוצע ב-${one(e.by)}` : `, מוריד את הממוצע ב-${one(-e.by)}`;
+  }
+  const near = (n, least) => (n < least && Number(one(n)) >= least ? (Math.floor(n * 100) / 100).toFixed(2) : one(n)); // 64.97 is not shown as 65.0
+  const CHECKS = { average: ['ממוצע מצטבר', near], success: ['קורסים שהושלמו בהצלחה', (n, least) => `${near(n, least)}%`], first: ['נק"ז בשני הסמסטרים הראשונים', (n) => num(n)] };
+  // The notice on the home screen. It has no numbers, because others may be looking at the screen too.
+  const isLow = (courses) => standing.checks(courses || []).some((x) => x.low);
+  const warning = (courses, go) => (isLow(courses) ? h('div', { className: 'window' }, h('div', {}, h('b', {}, 'כדאי לבדוק את המצב האקדמי'), h('small', {}, 'לפי חישוב של CrackPie מהציונים ב-SAP. ההתראה מוצגת רק לך.')), h('button', { className: 'pill primary', onclick: go }, 'לפרטים')) : '');
+  // The academic standing. It opens by itself only when something is under a condition.
+  let folded = null; // what the student chose
+  function academic() {
+    const list = standing.checks(taken || []), low = list.some((x) => x.low);
+    if (!list.length) return '';
+    return h('details', { className: `course standing${low ? ' low' : ''}`, open: folded === null ? low : !folded, ontoggle: (e) => { if (e.currentTarget.isConnected) folded = !e.currentTarget.open; } }, h('summary', {}, h('span', { className: 'name' }, 'מצב אקדמי', h('small', {}, low ? 'לפי הציונים ב-SAP, המצב האקדמי עלול להיחשב לא תקין' : 'לא נמצאה בעיה במה שאפשר לבדוק לפי הציונים')), low ? h('span', { className: 'tag warn' }, 'כדאי לבדוק') : '', icon('M6 9l6 6 6-6')),
+      h('div', { className: 'body' }, h('ul', { className: 'asks' }, ...list.map((x) => { const [name, show] = CHECKS[x.key]; return h('li', {}, h('span', { className: 'name' }, name, h('small', {}, `הסף: ${show(x.least, 0).replace('.0', '')}`)), h('b', { className: 'mark' }, ltr(show(x.value, x.least))), h('span', { className: x.low ? 'tag warn' : 'tag mark' }, x.low ? 'מתחת לסף' : 'עומד בסף')); })),
+        h('p', { className: 'soft' }, 'זה חישוב של CrackPie ולא הודעה של הטכניון, וההחלטה היא של הפקולטה. לא נבדקים כאן החובות בפיזיקה, באנגלית ובעברית, משך הלימודים ותוכנית שנקבעה בסמסטר קודם. למי שפטור מאנגלית, או שאין לו אנגלית בשנה הראשונה, הסף בשני הסמסטרים הראשונים הוא 24 נק"ז.'),
+        h('div', { className: 'actions' }, link(standing.LINK, 'איך זה עובד בטכניון'))));
+  }
+  function summary() {
+    if (averages?.all == null) return '';
+    return h('div', { className: 'window averages' }, h('div', {}, h('small', {}, 'ממוצע מצטבר'), h('b', { className: 'big' }, ltr(one(averages.all))), h('small', {}, averages.courses === 1 ? 'לפי קורס אחד עם ציון' : `לפי ${averages.courses} קורסים עם ציון, ${num(averages.points)} נק"ז`)),
+      h('small', { className: 'how' }, 'חישוב של CrackPie: ממוצע משוקלל בנק"ז. ציון נכשל נספר, "עבר" לא, ובקורס שחזרו עליו קובע הציון האחרון.'));
+  }
+  function title(x) {
+    const mine = averages?.semesters.get(x.courses.find((c) => c.sem)?.sem);
+    return h('div', { className: 'semester' }, h('h3', { className: 'section' }, x.name), mine ? h('span', { className: 'points' }, h('span', {}, `ממוצע הסמסטר: ${one(mine.average)}`), h('span', {}, `מצטבר עד סופו: ${one(mine.sofar)}`)) : '');
+  }
   function card(c) {
     const found = marks.get(c.id), final = Array.isArray(found) ? counts(found) : null, mark = c.mark || final?.mark;
-    const top = [h('span', { className: 'name' }, c.name, c.number ? h('small', {}, ltr(c.number), c.points ? `, ${num(c.points)} נק"ז` : '', c.failed ? `, ${c.status}` : '') : ''),
+    const top = [h('span', { className: 'name' }, c.name, c.number ? h('small', {}, ltr(c.number), c.points ? `, ${num(c.points)} נק"ז` : '', c.failed ? `, ${c.status}` : '', effect(c)) : ''),
       mark ? h('span', { className: 'tag mark' }, /\d/.test(mark) ? `ציון ${mark}` : mark) : c.status || Array.isArray(found) ? h('span', { className: 'points' }, c.status || 'עוד אין ציון סופי') : ''];
     if (!c.id) return h('div', { className: 'course flat' }, ...top);
     const el = h('details', { className: 'course', open: opened.has(c.id), ontoggle: () => { if (el.open) { opened.add(c.id); if (!marks.has(c.id)) open(c.id); } else opened.delete(c.id); } },
@@ -143,10 +175,11 @@ globalThis.SuperSapMarks = ({ h, icon, ltr, num, head, render, here, stamp }) =>
     const failed = takenFailed ? h('p', { className: 'notice' }, taken ? 'העדכון האחרון מ-SAP נכשל, ומוצג המידע הקודם. ' : 'לא הצלחתי לקבל את הציונים מ-SAP. ', again('ניסיון נוסף', () => { takenFailed = false; enter(); render(); })) : '';
     if (!taken && !takenFailed) return [offer, h('p', { className: 'soft' }, 'מביא את הציונים...')];
     const all = semesters();
-    return [failed, h('p', { className: 'soft' }, list ? 'הציון הסופי מגיע מ-SAP. אתר הציונים מוסיף את מה שאין שם: ציוני מטלות ומבחנים, תאריכי פרסום וסריקות. הם לא נשמרים ולא נשלחים לשום מקום.' : 'הציונים מגיעים מ-SAP, בלי התחברות נוספת. הם לא נשמרים ולא נשלחים לשום מקום.'), offer,
-      ...(all.length ? all.flatMap((x) => [h('h3', { className: 'section' }, x.name), h('div', { className: 'list' }, ...x.courses.map(card))]) : taken ? [h('p', { className: 'empty' }, 'עוד אין ציונים ב-SAP.')] : [])];
+    averages = taken && standing.averages(taken);
+    return [failed, summary(), academic(), h('p', { className: 'soft' }, list ? 'הציון הסופי מגיע מ-SAP. אתר הציונים מוסיף את מה שאין שם: ציוני מטלות ומבחנים, תאריכי פרסום וסריקות. הם לא נשמרים ולא נשלחים לשום מקום.' : 'הציונים מגיעים מ-SAP, בלי התחברות נוספת. הם לא נשמרים ולא נשלחים לשום מקום.'), offer,
+      ...(all.length ? all.flatMap((x) => [title(x), h('div', { className: 'list' }, ...x.courses.map(card))]) : taken ? [h('p', { className: 'empty' }, 'עוד אין ציונים ב-SAP.')] : [])];
   }
   // In advance, without a window: whoever is not signed in there is asked only on the screen itself.
   const ahead = () => { if (site && !list && !state) load(); };
-  return { screen, enter, ahead };
+  return { screen, enter, ahead, warning };
 };

@@ -1,7 +1,7 @@
 // Runs in the page's own world: "javascript:" links, common in SAP portals,
 // are blocked by the extension's CSP when clicked from the content script.
 (() => {
-  const ATTR = 'data-supersap-click';
+  const ATTR = 'data-crackpie-click';
   const find = (doc) => {
     const el = doc.querySelector(`[${ATTR}]`);
     if (el) return el;
@@ -13,7 +13,7 @@
     }
     return null;
   };
-  document.addEventListener('supersap:click', () => {
+  document.addEventListener('crackpie:click', () => {
     const el = find(document);
     if (!el) return;
     el.removeAttribute(ATTR);

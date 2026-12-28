@@ -1,6 +1,6 @@
 // Lessons and exams as an .ics file, which every calendar opens. The file is made in the
 // browser and goes nowhere by itself.
-globalThis.SuperSapCalendar = (() => {
+globalThis.CrackPieCalendar = (() => {
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
   const digits = (s) => s.replace(/\D/g, '');
   const pad = (n) => String(n).padStart(2, '0');
@@ -29,26 +29,31 @@ globalThis.SuperSapCalendar = (() => {
     const now = `${digits(new Date().toISOString().slice(0, 19)).replace(/^(\d{8})/, '$1T')}Z`;
     const at = (day, time) => `;TZID=Asia/Jerusalem:${digits(day)}T${digits(time)}00`;
     return [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SuperSap//SuperSap//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...ZONE,
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CrackPie//CrackPie//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...ZONE,
       ...events.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.uid}@supersap`, `DTSTAMP:${now}`,
         ...(e.from ? [`DTSTART${at(e.day, e.from)}`, `DTEND${at(e.day, e.to)}`] : [`DTSTART;VALUE=DATE:${digits(e.day)}`, `DTEND;VALUE=DATE:${digits(add(e.day, 1))}`]),
-        ...(e.until ? [`RRULE:FREQ=WEEKLY;UNTIL=${digits(e.until)}T215959Z`] : []),
+        ...(e.until ? [`RRULE:FREQ=WEEKLY;UNTIL=${digits(e.until)}T215959Z`] : []), ...(e.except || []).map((d) => `EXDATE${at(d, e.from)}`),
         `SUMMARY:${esc(e.title)}`, ...(e.place ? [`LOCATION:${esc(e.place)}`] : []), ...(e.text ? [`DESCRIPTION:${esc(e.text)}`] : []), 'END:VEVENT']),
       'END:VCALENDAR', ''].map(fold).join('\r\n');
   }
 
   // Every weekly meeting, from its first day in the range to its last. meeting: { id, day: 0 for Sunday, from, to, ... }
-  function lessons(meetings, start, end) {
-    const seen = new Map();
-    return meetings.map(({ id, day, ...m }) => {
-      const first = add(start, (day - utc(start).getUTCDay() + 7) % 7), key = `${id}-${day}-${digits(m.from)}`;
+  // weekday(day): the day of the week whose lessons are held on a day, or -1 when there are none. A day that follows
+  // the timetable of another gets its lessons one by one.
+  function lessons(meetings, start, end, weekday = (d) => utc(d).getUTCDay()) {
+    const seen = new Map(), days = [];
+    for (let d = start; d <= end; d = add(d, 1)) days.push(d);
+    return meetings.flatMap(({ id, day, ...m }) => {
+      const usual = days.filter((d) => utc(d).getUTCDay() === day), first = usual.find((d) => weekday(d) === day), key = `${id}-${day}-${digits(m.from)}`;
       seen.set(key, (seen.get(key) || 0) + 1);
-      return { ...m, uid: seen.get(key) > 1 ? `${key}-${seen.get(key)}` : key, day: first, until: end };
-    }).filter((e) => e.day <= end);
+      const uid = seen.get(key) > 1 ? `${key}-${seen.get(key)}` : key;
+      return [...(first ? [{ ...m, uid, day: first, until: end, except: usual.filter((d) => d > first && weekday(d) !== day) }] : []),
+        ...days.filter((d) => weekday(d) === day && !usual.includes(d)).map((d) => ({ ...m, uid: `${uid}-${digits(d)}`, day: d }))];
+    });
   }
 
   // SAP's semester goes on until the last exam, and nowhere says when the lessons end. This is a first
-  // guess for the student to correct: fourteen weeks (eight in the summer), and before the first exam.
+  // guess, for a semester that the academic calendar (year.js) does not cover yet, for the student to correct: fourteen weeks (eight in the summer), and before the first exam.
   function teaching(sem, exams = []) {
     const start = iso(sem.begin), long = add(start, (sem.session === '202' ? 8 : 14) * 7 - 1);
     return { start, end: [long, iso(sem.end), ...exams.filter((d) => d > start).map((d) => add(d, -1))].sort()[0] };

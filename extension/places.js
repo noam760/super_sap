@@ -2,8 +2,8 @@
 // map drawn here from the Technion's own data (campus-data.js), with building numbers, parking and shelters.
 // What is typed is looked for here and goes nowhere. Google gets a place only after it was chosen, or the words
 // themselves when the student presses to look for them there.
-globalThis.SuperSapPlaces = ({ h, head, tools }) => {
-  const { soft } = tools, data = SuperSapCampusData, words = SuperSapWords;
+globalThis.CrackPiePlaces = ({ h, head, tools }) => {
+  const { soft } = tools, data = CrackPieCampusData, words = CrackPieWords;
   const SVG = 'http://www.w3.org/2000/svg', OFFICIAL = 'https://experience.arcgis.com/experience/27fc08af23f646b396852c7b5b287e69/';
   const [LNG, LAT, EAST, SOUTH] = data.corner, AREA = { x: 40, y: 60, w: 1700, h: 1240 }; // metres
   const PARKING = { green: 'תווית ירוקה', both: 'תווית ירוקה או אדומה', red: 'תווית אדומה', dorm: 'חניית מעונות', far: 'חניון פריפריה', other: 'חניה אחרת או לא מסומנת' };

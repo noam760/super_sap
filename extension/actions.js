@@ -3,11 +3,11 @@
 //  - each function is called only after the student confirmed that exact action;
 //  - nothing is retried, because a lost answer does not mean the action failed;
 //  - SAP's own refusal is passed on word for word.
-// Adds to globalThis.SuperSapApi: register, cancel, switchGroup, pin, unpin,
+// Adds to globalThis.CrackPieApi: register, cancel, switchGroup, pin, unpin,
 // requestTypes, openForm, options, submitForm, upload, uploadMissing, sendMissing,
 // decide, guests, carTypes, invite, fileDegree.
 (() => {
-  const { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, forget, list, date } = SuperSapApi.internal;
+  const { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, forget, list, date } = CrackPieApi.internal;
   const FORMS = 'sap/GFD_CONFIG_SRV/';
   const GUESTS = 'sap/ZPM_CAR_VISITORS_SRV/';
 
@@ -18,8 +18,10 @@
   const header = (text) => (/[\x80-\xff]/.test(text) && !/[^\0-\xff]/.test(text) ? new TextDecoder().decode(Uint8Array.from(text, (c) => c.charCodeAt(0))) : text);
   const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
+  // What is read before anything is sent. When SAP does not answer, it is certain that nothing changed.
+  const before = (load) => load.catch((e) => { throw e.sap ? e : refusal('SAP לא ענה, ולכן לא נשלח דבר. אפשר לנסות שוב.'); });
   async function token(base) {
-    const r = await fetch(`${ODATA}${base}?sap-client=700`, { headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': 'Fetch' } });
+    const r = await before(fetch(`${ODATA}${base}?sap-client=700`, { headers: { ...HEADERS, Accept: 'application/json', 'X-CSRF-Token': 'Fetch' }, signal: AbortSignal.timeout(90e3) }));
     const value = r.headers.get('x-csrf-token');
     if (!r.ok || !value) throw refusal('SAP לא אישר לשלוח פעולות כרגע. אפשר לרענן את הפורטל ולנסות שוב. לא נשלח דבר.');
     return value;
@@ -30,7 +32,7 @@
     if (body && !(body instanceof Blob)) { body = JSON.stringify(body); headers = { 'Content-Type': 'application/json', ...headers }; }
     let r, text;
     try {
-      r = await fetch(ODATA + base + path, { method, body, cache: 'no-store', headers: { ...HEADERS, Accept: 'application/json', ...headers } });
+      r = await fetch(ODATA + base + path, { method, body, cache: 'no-store', headers: { ...HEADERS, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(180e3) });
       text = await r.text();
     } catch {
       throw new Error(LOST);
@@ -61,18 +63,18 @@
 
   // ---- course registration ----
   async function student(sem) {
-    const rows = await get(`ZCM_MB_C_STUDENT_REGISTRATION?${query({ $filter: `AcadYear eq '${sem.year}' and AcadSession eq '${sem.session}'` })}`, BOOKING, 0);
+    const rows = await before(get(`ZCM_MB_C_STUDENT_REGISTRATION?${query({ $filter: `AcadYear eq '${sem.year}' and AcadSession eq '${sem.session}'` })}`, BOOKING, 0));
     // SAP's screen asks which programme to register in. Never guess it.
     const programmes = [...new Map(rows.map((r) => [r.SCObjid, r])).values()];
     if (!programmes.length) throw refusal('לפי SAP אין לך תוכנית לימודים פעילה בסמסטר הזה, ולכן אי אפשר להירשם. לא נשלח דבר.');
-    if (programmes.length > 1) throw refusal('יש לך יותר מתוכנית לימודים אחת, והרישום דורש לבחור ביניהן. SuperSap עוד לא תומך בזה. לא נשלח דבר.');
+    if (programmes.length > 1) throw refusal('יש לך יותר מתוכנית לימודים אחת, והרישום דורש לבחור ביניהן. CrackPie עוד לא תומך בזה. לא נשלח דבר.');
     return { st_id: programmes[0].STObjid, sc_id: programmes[0].SCObjid.trim().replace(/^SC/, '') };
   }
 
   // The same rule check SAP runs before a registration. Returns a warning to confirm, or ''.
   async function checkRegister(sem, id) {
     const who = await student(sem);
-    const { d } = await send('GET', BOOKING, `CheckRequestWarningRules?${quoted({ sm_id: id, peryr: sem.year, perid: sem.session, ...who })}`);
+    const { d } = await before(send('GET', BOOKING, `CheckRequestWarningRules?${quoted({ sm_id: id, peryr: sem.year, perid: sem.session, ...who })}`));
     const rule = d.CheckRequestWarningRules || d.results?.[0] || d;
     if (rule.Rule_Result === 'E') throw refusal(rule.Messages);
     return rule.Rule_Result === 'W' ? rule.Messages : '';
@@ -92,7 +94,7 @@
 
   async function switchGroup(groupRequest, key) {
     const path = `ZCM_MB_C_EVENT_T(${guid(groupRequest)})`;
-    const now = await one(`${path}?${query({})}`, BOOKING);
+    const now = await before(one(`${path}?${query({})}`, BOOKING));
     const etag = now.__metadata?.etag;
     return (await send('POST', BOOKING, `${path}?sap-client=700`, { body: { smoffer_otjid: `SE${key}` }, headers: { 'X-HTTP-Method': 'MERGE', ...(etag ? { 'If-Match': etag } : {}) } })).warning;
   }
@@ -109,10 +111,10 @@
     if (!answers.length) throw new Error('SAP לא אישר את הפעולה. כדאי לבדוק את המצב לפני ניסיון נוסף.');
   }
   async function unpin(sem, id) {
-    const find = async () => { forget(); return (await SuperSapApi.pinned(sem)).find((p) => p.id === id)?.refs || []; };
-    const refs = await find();
+    const find = async () => { forget(); return (await CrackPieApi.pinned(sem)).find((p) => p.id === id)?.refs || []; };
+    const refs = await before(find());
     if (refs.length) await remove(USER, refs);
-    if ((await find()).length) throw refusal('SAP קיבל את הבקשה, אבל הקורס עדיין נעוץ.');
+    if ((await find().catch(() => { throw new Error(LOST); })).length) throw refusal('SAP קיבל את הבקשה, אבל הקורס עדיין נעוץ.');
   }
 
   // ---- requests: SAP describes each form as data, so it can be drawn here ----
@@ -142,6 +144,7 @@
     if (start.ErrorType === 'E') throw refusal(start.ErrorMsg);
     const content = parse(form.FormContent) || {};
     const sections = (content.HE || content.EN || Object.values(content)[0])?.section || [];
+    if (content.HE && content.EN) globalThis.CrackPieTongue?.both(content.HE, content.EN); // SAP keeps the form in both languages
     const groups = sections.flatMap((s) => s.groups || []).map((g) => ({ title: g.title || '', questions: g.question || [] }));
     const questions = groups.flatMap((g) => g.questions);
     for (const [field, values] of [['fieldName', parse(start.Content)], ['id', parse(start.CustomContent)]]) {
@@ -232,7 +235,7 @@
   }
   // Resolves to null when the car is not in the registry.
   async function car(number, known) {
-    const { data, error } = await chrome.runtime.sendMessage({ type: 'supersap:car', number });
+    const { data, error } = await chrome.runtime.sendMessage({ type: 'crackpie:car', number });
     if (error) throw new Error('car');
     if (!data) return null;
     const colour = /לא ידוע/.test(data.tzeva_rechev || '') ? '' : (data.tzeva_rechev || '').trim();
@@ -250,5 +253,5 @@
     if (answer.Message) throw refusal(answer.Message);
   }
 
-  Object.assign(SuperSapApi, { checkRegister, register, cancel, switchGroup, pin, unpin, requestTypes, periods, openForm, options, submitForm, upload, uploadMissing, sendMissing, decide, guests, carTypes, car, invite, fileDegree });
+  Object.assign(CrackPieApi, { checkRegister, register, cancel, switchGroup, pin, unpin, requestTypes, periods, openForm, options, submitForm, upload, uploadMissing, sendMissing, decide, guests, carTypes, car, invite, fileDegree });
 })();

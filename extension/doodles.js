@@ -2,7 +2,7 @@
 // sunglasses, a sun that yawns and gives way to the moon, and stars that come out one by one.
 // Lines are drawn as if by a pen, once, in 2.7 seconds, and then stay still. The drawings of the fasts take longer.
 // The drawings of the holidays and the other days of the year are in seasons.js.
-globalThis.SuperSapDoodles = (() => {
+globalThis.CrackPieDoodles = (() => {
   const SVG = 'http://www.w3.org/2000/svg', PEN = 'cubic-bezier(.45,.05,.35,1)', SOFT = 'cubic-bezier(.32,.72,0,1)';
   const LONG = 2700, FAST = { tevet: 5600, esther: 6200, tammuz: 5800, av: 6400 }; // each drawing is timed at its own pace, and then all of it is fitted into this
   let still = false, turn = 0, moves = [];
@@ -100,7 +100,7 @@ globalThis.SuperSapDoodles = (() => {
   let seasons;
   // A kind may end with a number: hanukkah3 has three candles.
   return (kind, calm) => {
-    seasons ||= globalThis.SuperSapSeasons?.({ make, group, face, play, run, ink, colour, about, round, rays, star, calm: () => still, GROUND, MOON });
+    seasons ||= globalThis.CrackPieSeasons?.({ make, group, face, play, run, ink, colour, about, round, rays, star, calm: () => still, GROUND, MOON });
     const [, name, count] = /^(\D+)(\d*)$/.exec(kind);
     still = calm; turn++; moves = [];
     const drawing = make('svg', { viewBox: '0 0 120 100', class: 'doodle', 'aria-hidden': 'true', 'data-kind': kind }, ...(DRAW[name] || seasons[name])(...(count ? [Number(count)] : [])));

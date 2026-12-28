@@ -1,5 +1,5 @@
 // Reads the portal's own page: sign-in state and the log-off control.
-// Exposes globalThis.SuperSapScan.
+// Exposes globalThis.CrackPieScan.
 (() => {
   const CLICKABLE = 'a, button, [role=tab], [role=menuitem], [role=link], [role=button], [onclick]';
   const LOGOFF = /^(log ?off|log ?out|sign ?out|התנתק(ות)?|יציאה( מהמערכת)?|ניתוק)$/i;
@@ -51,5 +51,5 @@
     };
   }
 
-  globalThis.SuperSapScan = { scan };
+  globalThis.CrackPieScan = { scan };
 })();

@@ -4,8 +4,8 @@
 //  prefs.cheeseDone  what was already handled: never sent again by itself, so a course that
 //                    the student unpinned stays unpinned
 //  prefs.cheeseAuto  the student's choice
-globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, say, redraw, choose }) => {
-  const api = SuperSapApi;
+globalThis.CrackPieCheese = ({ h, act, store, prefs, pins, setPins, semesters, say, redraw, choose }) => {
+  const api = CrackPieApi;
   const count = (n) => (n === 1 ? 'קורס אחד' : `${n} קורסים`);
   const listed = (s) => prefs().cheese[s.id]?.ids || [];
   const booked = (s, id) => (prefs().plans[s.id] || []).some((c) => c.id === id && c.fromSap);
@@ -32,7 +32,7 @@ globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
     return { sent, failed };
   }
   // Two SAP tabs must not pin the same course twice.
-  const alone = (run) => navigator.locks.request('supersap:cheese', run);
+  const alone = (run) => navigator.locks.request('crackpie:cheese', run);
 
   function ask(s) {
     const names = h('ul', { className: 'plain' });
@@ -86,7 +86,7 @@ globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
           });
         }
       } while (again);
-    } catch (e) { console.warn('SuperSap', e); /* nothing was sent: the next reading tries again */ } finally { running = false; }
+    } catch (e) { console.warn('CrackPie', e); /* nothing was sent: the next reading tries again */ } finally { running = false; }
   }
 
   const offer = (s, ids) => h('div', { className: 'window' }, h('div', {}, h('b', {}, `${count(ids.length)} מצ'יזפורק עוד לא ${ids.length === 1 ? 'נעוץ' : 'נעוצים'}`), h('p', {}, `מהמערכת שבנית ל${s.name}`)),
@@ -100,7 +100,7 @@ globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
 
   // ---- "pull from CheeseFork": the press itself is the student's consent ----
   const SITE = 'https://cheesefork.cf/';
-  const web = !!globalThis.SuperSapWeb; // on a phone the list arrives through the clipboard
+  const web = !!globalThis.CrackPieWeb; // on a phone the list arrives through the clipboard
   const HOW = 'בצ\'יזפורק, כשמחוברים אליו, לוחצים "שיתוף מערכת" ואז "העתק קישור". מדביקים כאן את הקישור פעם אחת, ומאז לחיצה אחת מספיקה.';
   // A phone has no tabs to read from. The student's own share link opens the schedule to anyone
   // who has it, so it is read the way CheeseFork's page reads it: the numbers of the courses only.
@@ -158,7 +158,7 @@ globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
       let uid = linked(typed) || (typed.trim() ? '' : prefs().cheeseLink), tabs = [];
       if (web && typed.trim() && !uid) { busy = false; note = { text: 'זה לא קישור השיתוף מצ\'יזפורק. הוא מתחיל ב-https://cheesefork.cf ויש בו uid.', open: true }; redraw(); return; }
       if (!uid) {
-        const answer = await chrome.runtime.sendMessage({ type: 'supersap:cheese' });
+        const answer = await chrome.runtime.sendMessage({ type: 'crackpie:cheese' });
         if (answer.error) throw new Error('tabs');
         tabs = answer.tabs;
         uid = web ? linked(tabs.find((t) => t.link)?.link) : ''; // the link was still in the clipboard
@@ -170,7 +170,7 @@ globalThis.SuperSapCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
       }
       note = await take(tabs);
     } catch (e) {
-      console.warn('SuperSap', e);
+      console.warn('CrackPie', e);
       note = { text: 'המשיכה נכשלה. אפשר ללחוץ שוב.' };
     }
     busy = false; redraw();

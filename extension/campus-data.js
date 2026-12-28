@@ -1,5 +1,5 @@
 // Buildings, gates, shelters and parking of the Technion, from its public map. Made by tools/campus.js, not by hand.
-globalThis.SuperSapCampusData = {"made":"2026-12-27","corner":[35.0125,32.7835,93590,110900],"buildings":[[101,"מעונות ריפקין 101 ע\"ש רוז מזר","101","מעונות ריבקין","Rose Mazer Student Hostel",446,581,"M417 568l48 8 0-2 12 3-3 17-13-3 2-10-4-1-1 4-43-7 1-5-1 0 0-2 1 0z",923,[]],
+globalThis.CrackPieCampusData = {"made":"2026-12-27","corner":[35.0125,32.7835,93590,110900],"buildings":[[101,"מעונות ריפקין 101 ע\"ש רוז מזר","101","מעונות ריבקין","Rose Mazer Student Hostel",446,581,"M417 568l48 8 0-2 12 3-3 17-13-3 2-10-4-1-1 4-43-7 1-5-1 0 0-2 1 0z",923,[]],
 [102,"מעונות ריפקין 102 ע\"ש ביאטריס פישבך","102","מעונות ריבקין","Beatrice E. Fischbach Student Hostel",451,541,"M473 540l-2 9-42-8 2-9z",570,[]],
 [103,"מעונות ריפקין 103 ע\"ש סילביה וברנט שיין","103","מעונות ריבקין","Sylvia & Barnett Shine Student Hostel",506,551,"M528 550l-2 10-42-8 2-10z",601,[]],
 [104,"מעונות ריפקין 104 ע\"ש יעקב זיסקינד","104","מעונות ריבקין","Jacob Ziskind Student Hostel",500,597,"M522 597l-2 9-42-9 2-10z",569,[]],

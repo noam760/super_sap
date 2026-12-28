@@ -1,12 +1,12 @@
-// Runs on cheesefork.cf only, in a tab or inside SuperSap. Notes the numbers of the courses in the student's own schedule,
-// so that SuperSap can pin them in SAP. Nothing on the site is changed, and nothing is sent to it.
+// Runs on cheesefork.cf only, in a tab or inside CrackPie. Notes the numbers of the courses in the student's own schedule,
+// so that CrackPie can pin them in SAP. Nothing on the site is changed, and nothing is sent to it.
 // The list is read from the page: for a signed-in student CheeseFork keeps the schedule in
 // its own cloud, for a guest in the browser, and the page shows both the same way.
 (() => {
-  // SuperSap asks when the student presses "pull". Until the page is ready, the answer waits.
+  // CrackPie asks when the student presses "pull". Until the page is ready, the answer waits.
   let answer = async () => ({ other: true });
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
-    if (m.type !== 'supersap:cheese-read') return;
+    if (m.type !== 'crackpie:cheese-read') return;
     answer().then(reply, () => reply({ silent: true }));
     return true;
   });
@@ -29,7 +29,7 @@
     if (!chrome.runtime?.id) return watch.disconnect(); // the extension was updated: this page needs a refresh
     if (loading()) return later();
     const ids = read();
-    // Inside SuperSap CheeseFork starts empty, and that says nothing about the schedule in its own tab.
+    // Inside CrackPie CheeseFork starts empty, and that says nothing about the schedule in its own tab.
     if (window.top !== window && !ids.length) return;
     const { cheese = {} } = await chrome.storage.local.get('cheese');
     if (String(cheese[semester]?.ids || []) === String(ids)) return;

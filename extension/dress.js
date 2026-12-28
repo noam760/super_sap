@@ -1,14 +1,14 @@
-// Dresses any screen of SAP that the student added in the design of SuperSap, without knowing the screen in advance.
-// It reads the style sheets of the page itself and writes each colour and font in them again in SuperSap's own: a rule
+// Dresses any screen of SAP that the student added in the design of CrackPie, without knowing the screen in advance.
+// It reads the style sheets of the page itself and writes each colour and font in them again in CrackPie's own: a rule
 // keeps its selector, so what is pressed, chosen, wrong or disabled keeps its meaning. Then the shapes of the usual
 // parts (buttons, fields, tables, cards) are set by what they are. Only the look changes: nothing is moved, hidden or
-// pressed, and no text is read. It runs only in frames that SuperSap opened (frames.js). Exposes globalThis.SuperSapDress.
-globalThis.SuperSapDress = (look) => {
+// pressed, and no text is read. It runs only in frames that CrackPie opened (frames.js). Exposes globalThis.CrackPieDress.
+globalThis.CrackPieDress = (look) => {
   // The same palette as overlay.css: [light, dark].
-  const INK = { page: ['#f5f6f7', '#121316'], label: ['#15171c', '#eceef2'], soft: ['#575d68', '#a4a9b3'], accent: ['#303d59', '#dce3ef'], link: ['#303d59', '#b9c8e0'], on: ['#fff', '#15171c'], cell: ['#fff', '#1a1c20'], fill: ['#f3f4f6', '#22252a'],
-    second: ['#eceef1', '#2a2e34'], line: ['#e4e6ea', '#2e3238'], edge: ['#868c97', '#747b87'], bad: ['#b42318', '#f2877d'], 'bad-soft': ['#fdecea', '#3d211e'], good: ['#1a6b3c', '#86cfa2'], 'good-soft': ['#e7f4ec', '#1d3327'], care: ['#8a5a00', '#e3b565'], 'care-soft': ['#fbf1dc', '#3a2e17'] };
+  const INK = { page: ['#eff2f8', '#131929'], label: ['#1b2440', '#f3eee2'], soft: ['#55607a', '#a9b3cb'], accent: ['#303d59', '#f3b34c'], link: ['#303d59', '#f8c979'], on: ['#fff3dc', '#1b2440'], cell: ['#fff', '#1b233a'], fill: ['#f4f6fb', '#232d49'],
+    second: ['#e6ebf4', '#2c3757'], line: ['#dfe4ee', '#303b5a'], edge: ['#7c88a3', '#7684a5'], bad: ['#b42318', '#f58f84'], 'bad-soft': ['#fdecea', '#3d211e'], good: ['#1a6b3c', '#86cfa2'], 'good-soft': ['#e7f4ec', '#1d3327'], care: ['#8a5a00', '#e3b565'], 'care-soft': ['#fbf1dc', '#3a2e17'] };
   const ink = (name) => `var(--ss-${name})`, inks = (at) => Object.entries(INK).map(([k, v]) => `--ss-${k}:${v[at]}`).join(';');
-  const FONT = '"SuperSap Plex",-apple-system,"Segoe UI",Arial,sans-serif';
+  const FONT = '"CrackPie Plex",-apple-system,"Segoe UI",Arial,sans-serif';
 
   // ---- one colour of SAP, as the closest of ours. It depends on what the colour is for ----
   const pen = document.createElement('canvas').getContext('2d'), known = new Map();
@@ -75,55 +75,55 @@ globalThis.SuperSapDress = (look) => {
   // ---- the shapes: by the part's own kind, in SAP's three generations of screens (UI5, Web Dynpro and plain pages) ----
   const PRESS = 'button:not([class*=sapM]):not([class*=sapUi]),input:is([type=button],[type=submit],[type=reset]),.lsButton,.urBtnStd,.urBtnEmph', FIELD = 'input:not([type]):not([class*=sapM]),input:is([type=text],[type=search],[type=email],[type=tel],[type=number],[type=date],[type=password]):not([class*=sapM]):not([class*=sapUi]),textarea:not([class*=sapM]),select:not([class*=sapM])';
   const SHAPES = `
-    :root[data-supersap] { ${inks(0)}; color-scheme:light; accent-color:${ink('accent')}; }
-    :root[data-supersap=dark] { ${inks(1)}; color-scheme:dark; }
-    :root[data-supersap],:root[data-supersap] body { background:${ink('cell')}!important; color:${ink('label')}; font-family:${FONT}; }
-    :root[data-supersap] :is(#shell-hdr,.sapUshellShellHead,#sapUshellShellBG,.sapUiUfdShellHead,.sapUiShellBackgroundImage) { display:none!important; }
-    :root[data-supersap] :is(#shell-cntnt,.sapUiUfdShellCntnt) { top:0!important; }
-    :root[data-supersap] ::placeholder { font-style:normal!important; color:${ink('soft')}!important; }
-    :root[data-supersap] :is(.sapUShellFullHeight,.sapUshellShell,.sapUshellShellCntnt,.sapMShell,.sapMShellBG,.sapUiGlobalBackgroundColor,.sapUxAPObjectPageContainer,.sapMPage,.sapMPageBgStandard,.sapMPageBgSolid,.sapFDynamicPage,.sapFDynamicPageContent,.sapFDynamicPageContentWrapper,.sapMSplitContainer,.sapMNav,[id$=ObjectPageLayout-spacer]) { background-color:${ink('cell')}!important; background-image:none!important; }
-    :root[data-supersap] :is(.sapMPageHeader,.sapMIBar.sapMHeader-CTX,.sapFDynamicPageTitle,.sapFDynamicPageHeader,.sapUxAPObjectPageHeaderTitle,.sapUxAPObjectPageHeaderDetails,.sapUxAPObjectPageHeaderIdentifier,.sapUxAPObjectPageNavigation,.sapMITH) { background-color:${ink('cell')}!important; box-shadow:0 1px 0 ${ink('line')}!important; }
-    :root[data-supersap] :is(.sapMPageFooter,.sapFDynamicPageActualFooterControl,.sapMFooter-CTX) { background-color:${ink('fill')}!important; border-radius:12px; box-shadow:none!important; }
-    :root[data-supersap] :is(.sapMTB,.sapUiSimpleFixFlexFixed) { background-color:transparent!important; border-color:${ink('line')}!important; }
-    :root[data-supersap] :is(.sapMIBar,.sapMHeader-CTX) { background-color:${ink('cell')}!important; border-color:${ink('line')}!important; text-shadow:none!important; }
-    :root[data-supersap] :is(.sapMIBar,.sapMTB,.sapMPageHeader,.sapMPageFooter,.sapMFooter-CTX) :is(.sapMText,.sapMLabel,.sapMTitle,.sapMSltLabel,.sapMSltArrow,.sapMLnk,.sapUiIcon) { color:${ink('label')}!important; text-shadow:none!important; }
-    :root[data-supersap] [data-ss-fix=label] { color:${ink('label')}!important; } :root[data-supersap] [data-ss-fix=on] { color:${ink('on')}!important; }
-    :root[data-supersap] :is(.sapMTitle,.sapMPageHeader .sapMTitle,.sapUxAPObjectPageHeaderIdentifierTitle,.sapUxAPObjectPageSectionTitle,h1,h2,h3,h4) { color:${ink('label')}!important; font-weight:600!important; text-shadow:none!important; text-transform:none!important; }
-    :root[data-supersap] :is(a:not([class]),.sapMLnk,.urLnk,.lsLink) { color:${ink('link')}!important; text-underline-offset:3px; }
+    :root[data-crackpie] { ${inks(0)}; color-scheme:light; accent-color:${ink('accent')}; }
+    :root[data-crackpie=dark] { ${inks(1)}; color-scheme:dark; }
+    :root[data-crackpie],:root[data-crackpie] body { background:${ink('cell')}!important; color:${ink('label')}; font-family:${FONT}; }
+    :root[data-crackpie] :is(#shell-hdr,.sapUshellShellHead,#sapUshellShellBG,.sapUiUfdShellHead,.sapUiShellBackgroundImage) { display:none!important; }
+    :root[data-crackpie] :is(#shell-cntnt,.sapUiUfdShellCntnt) { top:0!important; }
+    :root[data-crackpie] ::placeholder { font-style:normal!important; color:${ink('soft')}!important; }
+    :root[data-crackpie] :is(.sapUShellFullHeight,.sapUshellShell,.sapUshellShellCntnt,.sapMShell,.sapMShellBG,.sapUiGlobalBackgroundColor,.sapUxAPObjectPageContainer,.sapMPage,.sapMPageBgStandard,.sapMPageBgSolid,.sapFDynamicPage,.sapFDynamicPageContent,.sapFDynamicPageContentWrapper,.sapMSplitContainer,.sapMNav,[id$=ObjectPageLayout-spacer]) { background-color:${ink('cell')}!important; background-image:none!important; }
+    :root[data-crackpie] :is(.sapMPageHeader,.sapMIBar.sapMHeader-CTX,.sapFDynamicPageTitle,.sapFDynamicPageHeader,.sapUxAPObjectPageHeaderTitle,.sapUxAPObjectPageHeaderDetails,.sapUxAPObjectPageHeaderIdentifier,.sapUxAPObjectPageNavigation,.sapMITH) { background-color:${ink('cell')}!important; box-shadow:0 1px 0 ${ink('line')}!important; }
+    :root[data-crackpie] :is(.sapMPageFooter,.sapFDynamicPageActualFooterControl,.sapMFooter-CTX) { background-color:${ink('fill')}!important; border-radius:12px; box-shadow:none!important; }
+    :root[data-crackpie] :is(.sapMTB,.sapUiSimpleFixFlexFixed) { background-color:transparent!important; border-color:${ink('line')}!important; }
+    :root[data-crackpie] :is(.sapMIBar,.sapMHeader-CTX) { background-color:${ink('cell')}!important; border-color:${ink('line')}!important; text-shadow:none!important; }
+    :root[data-crackpie] :is(.sapMIBar,.sapMTB,.sapMPageHeader,.sapMPageFooter,.sapMFooter-CTX) :is(.sapMText,.sapMLabel,.sapMTitle,.sapMSltLabel,.sapMSltArrow,.sapMLnk,.sapUiIcon) { color:${ink('label')}!important; text-shadow:none!important; }
+    :root[data-crackpie] [data-ss-fix=label] { color:${ink('label')}!important; } :root[data-crackpie] [data-ss-fix=on] { color:${ink('on')}!important; }
+    :root[data-crackpie] :is(.sapMTitle,.sapMPageHeader .sapMTitle,.sapUxAPObjectPageHeaderIdentifierTitle,.sapUxAPObjectPageSectionTitle,h1,h2,h3,h4) { color:${ink('label')}!important; font-weight:600!important; text-shadow:none!important; text-transform:none!important; }
+    :root[data-crackpie] :is(a:not([class]),.sapMLnk,.urLnk,.lsLink) { color:${ink('link')}!important; text-underline-offset:3px; }
 
-    :root[data-supersap] :is(.sapMBtnInner,.sapUiBtn) { border:0!important; border-radius:10px!important; background:${ink('second')}!important; box-shadow:none!important; text-shadow:none!important; }
-    :root[data-supersap] :is(.sapMBtnInner,.sapUiBtn),:root[data-supersap] .sapMBtnInner :is(.sapMBtnContent,.sapMBtnIcon) { color:${ink('accent')}!important; }
-    :root[data-supersap] .sapMBtnInner:is(.sapMBtnTransparent,.sapMBtnBack,.sapMBtnUp,.sapMBtnUnstyled) { background:transparent!important; }
-    :root[data-supersap] .sapMBtnHoverable:hover > .sapMBtnInner { background:${ink('line')}!important; }
-    :root[data-supersap] .sapMBtnInner:is(.sapMBtnEmphasized,.sapMToggleBtnPressed,.sapMBtnActive),:root[data-supersap] .sapMBtnHoverable:hover > .sapMBtnInner.sapMBtnEmphasized,:root[data-supersap] .sapMSegBBtnSel { background:${ink('accent')}!important; }
-    :root[data-supersap] .sapMBtnInner:is(.sapMBtnEmphasized,.sapMToggleBtnPressed,.sapMBtnActive) :is(.sapMBtnContent,.sapMBtnIcon),:root[data-supersap] .sapMSegBBtnSel :is(.sapMBtnContent,.sapUiIcon,.sapMSegBBtnInner) ,:root[data-supersap] .sapMSegBBtnSel { color:${ink('on')}!important; }
-    :root[data-supersap] .sapMBtnInner.sapMBtnReject:not(.sapMBtnActive) :is(.sapMBtnContent,.sapMBtnIcon) { color:${ink('bad')}!important; }
-    :root[data-supersap] :is(${PRESS}) { min-height:36px; padding-inline:14px; border:0!important; border-radius:10px!important; background-color:${ink('second')}!important; color:${ink('accent')}!important; font:600 15px/1.3 ${FONT}!important; cursor:pointer; }
-    :root[data-supersap] :is(${PRESS}):hover { background-color:${ink('line')}!important; }
-    :root[data-supersap] :is(input[type=submit],.urBtnEmph) { background-color:${ink('accent')}!important; color:${ink('on')}!important; }
+    :root[data-crackpie] :is(.sapMBtnInner,.sapUiBtn) { border:0!important; border-radius:10px!important; background:${ink('second')}!important; box-shadow:none!important; text-shadow:none!important; }
+    :root[data-crackpie] :is(.sapMBtnInner,.sapUiBtn),:root[data-crackpie] .sapMBtnInner :is(.sapMBtnContent,.sapMBtnIcon) { color:${ink('accent')}!important; }
+    :root[data-crackpie] .sapMBtnInner:is(.sapMBtnTransparent,.sapMBtnBack,.sapMBtnUp,.sapMBtnUnstyled) { background:transparent!important; }
+    :root[data-crackpie] .sapMBtnHoverable:hover > .sapMBtnInner { background:${ink('line')}!important; }
+    :root[data-crackpie] .sapMBtnInner:is(.sapMBtnEmphasized,.sapMToggleBtnPressed,.sapMBtnActive),:root[data-crackpie] .sapMBtnHoverable:hover > .sapMBtnInner.sapMBtnEmphasized,:root[data-crackpie] .sapMSegBBtnSel { background:${ink('accent')}!important; }
+    :root[data-crackpie] .sapMBtnInner:is(.sapMBtnEmphasized,.sapMToggleBtnPressed,.sapMBtnActive) :is(.sapMBtnContent,.sapMBtnIcon),:root[data-crackpie] .sapMSegBBtnSel :is(.sapMBtnContent,.sapUiIcon,.sapMSegBBtnInner) ,:root[data-crackpie] .sapMSegBBtnSel { color:${ink('on')}!important; }
+    :root[data-crackpie] .sapMBtnInner.sapMBtnReject:not(.sapMBtnActive) :is(.sapMBtnContent,.sapMBtnIcon) { color:${ink('bad')}!important; }
+    :root[data-crackpie] :is(${PRESS}) { min-height:36px; padding-inline:14px; border:0!important; border-radius:10px!important; background-color:${ink('second')}!important; color:${ink('accent')}!important; font:600 15px/1.3 ${FONT}!important; cursor:pointer; }
+    :root[data-crackpie] :is(${PRESS}):hover { background-color:${ink('line')}!important; }
+    :root[data-crackpie] :is(input[type=submit],.urBtnEmph) { background-color:${ink('accent')}!important; color:${ink('on')}!important; }
 
-    :root[data-supersap] :is(.sapMInputBaseContentWrapper,.sapMSlt,.sapMSF,.sapMTokenizer.sapMMultiInput) { border:1px solid ${ink('edge')}!important; border-radius:10px!important; background:${ink('cell')}!important; box-shadow:none!important; overflow:hidden; }
-    :root[data-supersap] .sapMInputBaseContentWrapper:is(.sapMInputBaseContentWrapperError),:root[data-supersap] .sapMSltState.sapMSltError { border-color:${ink('bad')}!important; }
-    :root[data-supersap] :is(.sapMInputBaseInner,.sapMSltLabel,.sapMSFF,.sapMSFI) { border-color:transparent!important; background:transparent!important; color:${ink('label')}!important; box-shadow:none!important; }
-    :root[data-supersap] :is(.sapMInputBaseIconContainer,.sapMSltArrow,.sapMSFB) { border:0!important; background:transparent!important; }
-    :root[data-supersap] :is(.sapMInputBaseFocused .sapMInputBaseContentWrapper,.sapMSlt:focus-within,.sapMFocus > .sapMInputBaseContentWrapper) { outline:2px solid ${ink('accent')}!important; outline-offset:1px; }
-    :root[data-supersap] :is(${FIELD}) { min-height:36px; padding:4px 10px; border:1px solid ${ink('edge')}!important; border-radius:10px!important; background:${ink('cell')}!important; color:${ink('label')}!important; font:15px/1.3 ${FONT}!important; }
-    :root[data-supersap] .sapMCbBg { border-radius:5px!important; border-color:${ink('edge')}!important; background:${ink('cell')}!important; }
-    :root[data-supersap] .sapMCbMark { color:${ink('accent')}!important; }
+    :root[data-crackpie] :is(.sapMInputBaseContentWrapper,.sapMSlt,.sapMSF,.sapMTokenizer.sapMMultiInput) { border:1px solid ${ink('edge')}!important; border-radius:10px!important; background:${ink('cell')}!important; box-shadow:none!important; overflow:hidden; }
+    :root[data-crackpie] .sapMInputBaseContentWrapper:is(.sapMInputBaseContentWrapperError),:root[data-crackpie] .sapMSltState.sapMSltError { border-color:${ink('bad')}!important; }
+    :root[data-crackpie] :is(.sapMInputBaseInner,.sapMSltLabel,.sapMSFF,.sapMSFI) { border-color:transparent!important; background:transparent!important; color:${ink('label')}!important; box-shadow:none!important; }
+    :root[data-crackpie] :is(.sapMInputBaseIconContainer,.sapMSltArrow,.sapMSFB) { border:0!important; background:transparent!important; }
+    :root[data-crackpie] :is(.sapMInputBaseFocused .sapMInputBaseContentWrapper,.sapMSlt:focus-within,.sapMFocus > .sapMInputBaseContentWrapper) { outline:2px solid ${ink('accent')}!important; outline-offset:1px; }
+    :root[data-crackpie] :is(${FIELD}) { min-height:36px; padding:4px 10px; border:1px solid ${ink('edge')}!important; border-radius:10px!important; background:${ink('cell')}!important; color:${ink('label')}!important; font:15px/1.3 ${FONT}!important; }
+    :root[data-crackpie] .sapMCbBg { border-radius:5px!important; border-color:${ink('edge')}!important; background:${ink('cell')}!important; }
+    :root[data-crackpie] .sapMCbMark { color:${ink('accent')}!important; }
 
-    :root[data-supersap] :is(.sapMLIB,.sapMListTblRow,.sapMListTblCell) { border-color:${ink('line')}!important; }
-    :root[data-supersap] .sapMLIB:not(.sapMLIBSelected):not(.sapMLIBActive) { background:${ink('cell')}!important; }
-    :root[data-supersap] :is(.sapMLIB.sapMLIBHoverable:hover,.sapMLIBSelected) { background:${ink('fill')}!important; }
-    :root[data-supersap] :is(.sapMListTblHeader,.sapMListTblHeaderCell,.sapUiTableColHdrCnt,.sapUiTableColHdr,.sapUiTableHeaderDataCell,.sapMListHdr,.sapMGHLI) { background:${ink('fill')}!important; border-color:${ink('line')}!important; }
-    :root[data-supersap] :is(.sapMListTblHeader,.sapUiTableColHdr) :is(.sapMText,.sapMLabel,.sapMColumnHeader) { color:${ink('soft')}!important; font-weight:600; }
-    :root[data-supersap] :is(.sapUxAPObjectPageSubSection,.sapUiForm,.sapMPanel,.sapUiTable,.sapMMessageStrip,.sapFCard,.sapMGT,.sapMObjLItem) { border-radius:12px!important; }
-    :root[data-supersap] :is(.sapMPanel,.sapUiTable,.sapFCard,.sapMGT) { border:1px solid ${ink('line')}!important; background:${ink('cell')}!important; box-shadow:none!important; overflow:hidden; }
-    :root[data-supersap] .sapMGT :is(.sapMGTTitle,.sapMGTSubHeaderTxt,.sapMText) { color:${ink('label')}!important; text-shadow:none!important; }
-    :root[data-supersap] .sapMITBSelected .sapMITBText,:root[data-supersap] .sapMITBSelected .sapMITBTextFilter { color:${ink('accent')}!important; font-weight:600; }
-    :root[data-supersap] :is(.sapMDialog,.sapMPopover,.sapMMessageToast,.sapMPopoverCont) { border-radius:16px!important; }
-    :root[data-supersap] :is(.sapMDialog,.sapMPopover) { border:1px solid ${ink('line')}!important; background:${ink('cell')}!important; box-shadow:0 16px 44px -8px rgba(0,0,0,.35)!important; }
-    :root[data-supersap] table:not([class*=sap]):not([role=presentation]) :is(td,th) { border-color:${ink('line')}!important; }
-    :root[data-supersap] :focus-visible { outline-color:${ink('accent')}!important; }`;
+    :root[data-crackpie] :is(.sapMLIB,.sapMListTblRow,.sapMListTblCell) { border-color:${ink('line')}!important; }
+    :root[data-crackpie] .sapMLIB:not(.sapMLIBSelected):not(.sapMLIBActive) { background:${ink('cell')}!important; }
+    :root[data-crackpie] :is(.sapMLIB.sapMLIBHoverable:hover,.sapMLIBSelected) { background:${ink('fill')}!important; }
+    :root[data-crackpie] :is(.sapMListTblHeader,.sapMListTblHeaderCell,.sapUiTableColHdrCnt,.sapUiTableColHdr,.sapUiTableHeaderDataCell,.sapMListHdr,.sapMGHLI) { background:${ink('fill')}!important; border-color:${ink('line')}!important; }
+    :root[data-crackpie] :is(.sapMListTblHeader,.sapUiTableColHdr) :is(.sapMText,.sapMLabel,.sapMColumnHeader) { color:${ink('soft')}!important; font-weight:600; }
+    :root[data-crackpie] :is(.sapUxAPObjectPageSubSection,.sapUiForm,.sapMPanel,.sapUiTable,.sapMMessageStrip,.sapFCard,.sapMGT,.sapMObjLItem) { border-radius:12px!important; }
+    :root[data-crackpie] :is(.sapMPanel,.sapUiTable,.sapFCard,.sapMGT) { border:1px solid ${ink('line')}!important; background:${ink('cell')}!important; box-shadow:none!important; overflow:hidden; }
+    :root[data-crackpie] .sapMGT :is(.sapMGTTitle,.sapMGTSubHeaderTxt,.sapMText) { color:${ink('label')}!important; text-shadow:none!important; }
+    :root[data-crackpie] .sapMITBSelected .sapMITBText,:root[data-crackpie] .sapMITBSelected .sapMITBTextFilter { color:${ink('accent')}!important; font-weight:600; }
+    :root[data-crackpie] :is(.sapMDialog,.sapMPopover,.sapMMessageToast,.sapMPopoverCont) { border-radius:16px!important; }
+    :root[data-crackpie] :is(.sapMDialog,.sapMPopover) { border:1px solid ${ink('line')}!important; background:${ink('cell')}!important; box-shadow:0 16px 44px -8px rgba(0,0,0,.35)!important; }
+    :root[data-crackpie] table:not([class*=sap]):not([role=presentation]) :is(td,th) { border-color:${ink('line')}!important; }
+    :root[data-crackpie] :focus-visible { outline-color:${ink('accent')}!important; }`;
 
   // ---- putting it on, and keeping it on: SAP brings style sheets and draws parts while it works ----
   const root = document.documentElement, done = new Map(); // SAP's sheet: { size, sheet }
@@ -192,7 +192,7 @@ globalThis.SuperSapDress = (look) => {
     for (const [el, name] of wrong) el.setAttribute('data-ss-fix', name);
   }
   const soon = () => { due ||= setTimeout(() => (window.requestIdleCallback || setTimeout)(check), 350); };
-  const paint = () => { const now = look(); if (root.dataset.supersap !== now) root.dataset.supersap = now; soon(); };
+  const paint = () => { const now = look(); if (root.dataset.crackpie !== now) root.dataset.crackpie = now; soon(); };
   paint(); put();
   for (const el of document.querySelectorAll(OWN)) own(el);
   watch.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
