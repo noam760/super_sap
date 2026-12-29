@@ -1,6 +1,6 @@
 // Free classrooms: the rooms without a lesson and without an exam at the hour that is chosen, by the timetable of the
 // whole Technion in SAP. It only reads. What is not written in SAP, such as an event or a locked door, is not known here.
-globalThis.CrackPieRooms = ({ h, head, sems, yearly, tools }) => {
+globalThis.CrackPieRooms = ({ h, head, sems, status, yearly, tools }) => {
   const { button, soft, field } = tools, api = CrackPieApi, calendar = CrackPieCalendar;
   const OPEN = '08:00', CLOSE = '22:00', LAST = '21:30';
   const LONG = [['60', 'שעה'], ['120', 'שעתיים'], ['180', '3 שעות'], ['240', '4 שעות']], SEATS = [['0', 'לא משנה'], ['30', '30 ומעלה'], ['60', '60 ומעלה'], ['100', '100 ומעלה']];
@@ -107,7 +107,7 @@ globalThis.CrackPieRooms = ({ h, head, sems, yearly, tools }) => {
   }
   function screen() {
     head('כיתות פנויות', false, button('רענון', again));
-    if (!sems()) return [soft('מביא את הסמסטרים מ-SAP...')];
+    if (!sems()) return [status()];
     if (!want.day || want.day < today()) begin();
     const locale = CrackPieWords.locale(), hours = Array.from({ length: 28 }, (_, i) => clock(minutes(OPEN) + i * 30));
     const chips = h('div', { className: 'chips', role: 'group', 'aria-label': 'יום' }, ...days().map((d) => { const day = calendar.local(d); return h('button', { className: 'chip', 'aria-pressed': String(day === want.day), onclick: (e) => {

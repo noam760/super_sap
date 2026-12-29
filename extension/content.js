@@ -4,46 +4,52 @@
   const STATE = 'crackpie:closed'; // sessionStorage: closed in this tab until the next sign-in
   const SVG = 'http://www.w3.org/2000/svg';
   // Every entry is a screen of CrackPie. The student may hide, move and add (custom.js).
+  // staff: also for the staff of the Technion, who have no degree to complete. With a staffTile, only if SAP gives them that tile.
   const ENTRIES = [
-    { name: 'בית', icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', view: 'today', about: 'הקיצורים שלך, השיעור הבא והמבחן הבא' },
+    { name: 'בית', icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', view: 'today', staff: true, about: 'הקיצורים שלך, השיעור הבא והמבחן הבא' },
     { name: 'הקורסים שלי', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5', view: 'home', about: 'הקורסים, הסטטוס והנק"ז' },
     { name: 'רישום', icon: 'M4 12l5 5L20 6', view: 'register' },
     { name: 'הנעוצים שלי', icon: 'M9 3h6l-1 7 4 4H6l4-4zM12 14v7', view: 'pinned', about: 'קורסים ששמרת לקראת הרישום' },
-    { name: 'קטלוג קורסים', icon: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14', view: 'catalog' },
+    { name: 'קטלוג קורסים', icon: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14', view: 'catalog', staff: true },
     { name: 'הבקשות שלי', icon: 'M4 13l3-9h10l3 9v7H4zM4 13h5l1 3h4l1-3h5', view: 'requests' },
-    { name: 'הזמנת אורח', icon: 'M10 12a4 4 0 100-8 4 4 0 000 8zM2 21c0-9 16-9 16 0M20 7v6M17 10h6', view: 'guests' },
+    { name: 'הזמנת אורח', icon: 'M10 12a4 4 0 100-8 4 4 0 000 8zM2 21c0-9 16-9 16 0M20 7v6M17 10h6', view: 'guests', staff: true, staffTile: /#GuestsApprovals-display/ },
     { name: 'חדרי בחינה', icon: 'M6 21V4l9-1v18M3 21h18M15 6h4v15M12 12v1', view: 'exams', about: 'מתי ואיפה המבחנים שלך' },
     { name: 'צ\'יזפורק', icon: 'M2 16.5L15 10.5c4 0 7 2.5 7 6zM2 16.5v5h20v-5M7 19v.01M12.5 19.2v.01M17.5 18.8v.01M6.4 13.7L5 10.5Q4 8.3 6.6 7.1Q9.1 6 10.1 8.3L11.6 11.5M9 12.6L4.1 1.6', view: 'cheesefork', extension: true, about: 'בניית מערכת שעות' },
     // on a computer these are under "more" until the student adds them to the side bar
-    { name: 'מרחבי לימוד', icon: 'M4 20V9l8-5 8 5v11M4 20h16M8 13h8M9 13v4M15 13v4', view: 'bookme', extra: true, about: 'תיאום מקום ללמוד בפקולטות, באתר BookMe' },
-    { name: 'כיתות פנויות', icon: 'M4 5h16v10H4zM8 20l2-5M16 20l-2-5M8 10l2.5 2.5L16 8', view: 'rooms', extra: true, about: 'כיתות בלי שיעור או מבחן, לפי יום ושעה' },
+    { name: 'מרחבי לימוד', icon: 'M4 20V9l8-5 8 5v11M4 20h16M8 13h8M9 13v4M15 13v4', view: 'bookme', staff: true, extra: true, about: 'תיאום מקום ללמוד בפקולטות, באתר BookMe' },
+    { name: 'כיתות פנויות', icon: 'M4 5h16v10H4zM8 20l2-5M16 20l-2-5M8 10l2.5 2.5L16 8', view: 'rooms', staff: true, extra: true, about: 'כיתות בלי שיעור או מבחן, לפי יום ושעה' },
     { name: 'פרויקטים', icon: 'M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 14h9', view: 'projects', extra: true, about: 'פרויקטים שהמעבדות והפקולטות מציעות' },
     { name: 'הציונים שלי', icon: 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4M9 18h6', view: 'marks', extra: true, about: 'הציון בכל קורס, הממוצע והמצב האקדמי' },
-    { name: 'לוח השנה', icon: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M14 14h2M8 17h2', view: 'year', extra: true, about: 'סמסטרים, בחינות, חגים וחופשות בטכניון' },
-    { name: 'ניווט בטכניון', icon: 'M12 21s7-6.5 7-12a7 7 0 00-14 0c0 5.5 7 12 7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', view: 'places', extra: true, about: 'בניינים, חניה ומקלטים, וגוגל מפות' },
+    { name: 'לוח השנה', icon: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M14 14h2M8 17h2', view: 'year', staff: true, extra: true, about: 'סמסטרים, בחינות, חגים וחופשות בטכניון' },
+    { name: 'ניווט בטכניון', icon: 'M12 21s7-6.5 7-12a7 7 0 00-14 0c0 5.5 7 12 7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', view: 'places', staff: true, extra: true, about: 'בניינים, חניה ומקלטים, וגוגל מפות' },
     { name: 'מערכת השעות שלי', icon: 'M4 6h16v14H4zM4 11h16M9 3v5M15 3v5M9 11v9M15 11v9', view: 'timetable', extra: true, about: 'השיעורים לפי ימים ושעות' },
     { name: 'הנק"ז שלי', icon: 'M5 20v-7M12 20V4M19 20v-10', view: 'degree', extra: true, about: 'כמה הושלם וכמה נדרש, לפי סיווג' },
-    { name: 'הדפסות', icon: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z', view: 'print', extra: true, about: 'שליחה להדפסה, מחירים ומיקומי המדפסות' },
-    { name: 'תו חניה', icon: 'M4 4h16v16H4zM10 17V7h3a3 3 0 010 6h-3', view: 'parking', extra: true, about: 'הזמנת תו חניה לרכב שלך' },
+    { name: 'הדפסות', icon: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z', view: 'print', staff: true, extra: true, about: 'שליחה להדפסה, מחירים ומיקומי המדפסות' },
+    { name: 'תו חניה', icon: 'M4 4h16v16H4zM10 17V7h3a3 3 0 010 6h-3', view: 'parking', staff: true, extra: true, about: 'הזמנת תו חניה לרכב שלך' },
     // the same, and on the phone too. One with a tile is offered only to whom SAP gives that tile (campus.js)
     { name: 'חיובים ותשלומים', icon: 'M3 6h18v12H3zM3 10h18M7 15h4', view: 'payments', extra: true, optional: true, about: 'שכר לימוד, זיכויים ומה נשאר לשלם' },
     { name: 'הפרטים שלי', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-9 16-9 16 0', view: 'personal', extra: true, optional: true, about: 'כתובות, טלפון ופרטים אישיים', tile: /#Student-manage/ },
     { name: 'בדיקת גמר תואר', icon: 'M5 4h14v16H5zM8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5h2M14.5 15.5h2', view: 'audit', extra: true, optional: true, about: 'מה SAP דורש כדי לסיים את התואר', tile: /#DegreeAudit-display/ },
     { name: 'גמר לימודים', icon: 'M12 14a5 5 0 100-10 5 5 0 000 10zM9 13l-2 8 5-3 5 3-2-8', view: 'graduation', extra: true, optional: true, about: 'מצב תהליך סיום הלימודים', tile: /#Graduation-display/ },
     { name: 'התזה שלי', icon: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 9h6M9 13h6', view: 'thesis', extra: true, optional: true, about: 'תוכנית התזה והסטטוס שלה', tile: /#Thesis-display/ },
-    { name: 'גיליון השעות שלי', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3', view: 'hours', extra: true, optional: true, about: 'דיווח שעות, לסטודנטים שעובדים בטכניון', tile: /#TimeEntry-manageTimesheet/ },
-    { name: 'אישור גיליונות שעות', icon: 'M9 4h6v3H9zM6 5h12v16H6zM9 14l2 2 4-4', view: 'approvals', extra: true, optional: true, about: 'למי שמאשר שעות של עובדים', tile: /#TimeEntry-approveTimesheet/ },
+    { name: 'גיליון השעות שלי', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3', view: 'hours', staff: true, extra: true, optional: true, about: 'דיווח שעות, למי שעובד בטכניון', tile: /#TimeEntry-manageTimesheet/ },
+    { name: 'אישור גיליונות שעות', icon: 'M9 4h6v3H9zM6 5h12v16H6zM9 14l2 2 4-4', view: 'approvals', staff: true, extra: true, optional: true, about: 'למי שמאשר שעות של עובדים', tile: /#TimeEntry-approveTimesheet/ },
     { name: 'החלפת מקצועות', icon: 'M4 8h15l-4-4M20 16H5l4 4', view: 'substitutions', extra: true, optional: true, about: 'בקשה להחליף מקצוע בתואר במקצוע אחר', tile: /#StudentModules-substitute/ },
     { name: 'הוספת קורסים לתואר', icon: 'M5 4h14v16H5zM12 9v6M9 12h6', view: 'additions', extra: true, optional: true, about: 'בקשה להוסיף קורסים לתואר', tile: /#StudentModules-add/ },
   ].filter((e) => !e.extension || !globalThis.CrackPieWeb); // a bookmark cannot read another site
   const api = CrackPieApi, words = CrackPieWords, sapWords = CrackPieTongue;
   const web = globalThis.CrackPieWeb; // set only when a bookmark opened CrackPie, without the extension
 
-  let host, root, ui, data = {}, signature = '', handled = false, told = false;
-  let prefs = { auto: true, booked: false, bookPlace: '3', theme: 'auto', plans: {}, kinds: {}, needs: {}, sorted: {}, averages: {}, layout: {}, links: [], cheese: {}, cheeseDone: {}, cheeseAuto: false, cheeseLink: '', catalogue: '', lang: 'he', nameLatin: '', cheeseWide: true, cheeseKnown: false, last: {}, owner: '', shelf: {}, count: true, counted: '', same: {}, english: {}, toured: false };
+  let host, root, ui, data = {}, signature = '', handled = false, told = false, stale = false, signedOut = false;
+  let prefs = { auto: true, booked: false, bookPlace: '3', theme: 'auto', plans: {}, kinds: {}, needs: {}, sorted: {}, averages: {}, layout: {}, links: [], cheese: {}, cheeseDone: {}, cheeseAuto: false, cheeseLink: '', catalogue: '', lang: 'he', nameLatin: '', cheeseWide: true, cheeseKnown: false, last: {}, owner: '', shelf: {}, count: true, counted: '', same: {}, english: {}, toured: false, role: '', found: '' };
   // What belongs to the student and not to the browser. On a computer of more than one student each has their own.
-  const PERSONAL = ['plans', 'kinds', 'needs', 'sorted', 'cheese', 'cheeseDone', 'cheeseAuto', 'cheeseLink', 'cheeseKnown', 'catalogue', 'nameLatin', 'same'];
+  const PERSONAL = ['plans', 'kinds', 'needs', 'sorted', 'cheese', 'cheeseDone', 'cheeseAuto', 'cheeseLink', 'cheeseKnown', 'catalogue', 'nameLatin', 'same', 'role'];
   const EMPTY = JSON.stringify(Object.fromEntries(PERSONAL.map((k) => [k, prefs[k]])));
+  // A student, or the staff: what SAP says (api.role), unless it was chosen by hand in "התאמה אישית". Found last time counts
+  // until SAP answers again. Whoever chose both has the screens of the student, and those of the staff in the bars.
+  const role = () => prefs.role || prefs.found || 'student', studies = () => role() !== 'staff', staff = () => ['staff', 'both'].includes(role());
+  // For an advanced degree: chosen by hand, or by the programme in SAP. Many of them also work here, so both may be true.
+  const graduate = () => studies() && (prefs.role === 'graduate' || (prefs.role !== 'student' && !!earned?.level));
   let pins = {}, periods = null, syncing = false, again = false, syncError = false; // read from SAP on every opening
   let view = 'today', notice = '', sems = null, semError = false, semId = '', turn = 0, faculty = '', only = '', order = '', picking = '', sending = false;
   let app = '', choosing = 0;
@@ -112,8 +118,10 @@
     move(ui.title, [{ opacity: 0 }, { opacity: 1 }]);
     rise(ui.main);
   }
-  // Moving to another screen: the card slides away and the next one comes after it. Forward, the cards move
-  // from left to right in every language, and backward the other way. 1 is forward, -1 is backward.
+  // Moving to another screen: the card slides away and the next one comes after it. Forward, the cards move the way
+  // a page is turned: from left to right in Hebrew and Arabic, and from right to left in the languages that are
+  // written from the left. Backward is the other way. 1 is forward, -1 is backward.
+  const onward = () => (words.dir() === 'rtl' ? 1 : -1);
   let leaving = null; // the card that is on its way out
   function slide(way, draw) {
     leaving?.remove(); leaving = null;
@@ -128,7 +136,7 @@
     draw();
     old.style.top = `${ui.panel.scrollTop - at}px`; // where it was seen, although the next screen starts from its top
     card.classList.add('sliding'); card.append(old); leaving = old;
-    const far = card.clientWidth * way, time = { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' };
+    const far = card.clientWidth * way * onward(), time = { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' };
     card.animate([{ minHeight: `${tall}px` }, { minHeight: `${Math.min(card.offsetHeight, tall)}px` }], time);
     for (const el of [ui.title.parentElement, ui.find, ui.main, ui.frames]) el.animate([{ transform: `translateX(${-far}px)` }, { transform: 'none' }], time);
     const out = old.animate([{ transform: 'none' }, { transform: `translateX(${far}px)` }], { ...time, fill: 'forwards' });
@@ -136,7 +144,7 @@
     return true;
   }
   // Between the days of the timetable only the timetable itself moves: the row of days stays under the finger.
-  const glide = (way) => { const el = ui.main.querySelector('.table'), far = -48 * way; if (el && way) move(el, [{ opacity: 0, transform: `translateX(${far}px)` }, { opacity: 1, transform: 'none' }], { duration: 260 }); };
+  const glide = (way) => { const el = ui.main.querySelector('.table'), far = -48 * way * onward(); if (el && way) move(el, [{ opacity: 0, transform: `translateX(${far}px)` }, { opacity: 1, transform: 'none' }], { duration: 260 }); };
   // Where a screen stands in the side bar, or in the bar of a small screen. A screen inside another comes right after it.
   let stood = null;
   function standing(name) {
@@ -261,15 +269,18 @@
 
   // SAP's classification is the default. The student's own choice, prefs.sorted, wins over it:
   // a section, or { kind, to, n } when n of the credits count in another section.
-  const sapKind = (id, at = semId) => api.kind(prefs.kinds[at]?.courses[id]);
+  const sapKind = (c, at = semId) => (graduate() ? api.advancedKind(c.name) : api.kind(prefs.kinds[at]?.courses[c.id]));
+  const sections = () => (graduate() ? api.advanced().sections : SECTIONS);
+  // What was chosen for the first degree says nothing about an advanced one, and the other way around.
+  const ownSort = (c) => { const own = prefs.sorted[c.id]; return own && [own.kind || own, own.to].every((k) => !k || sections().includes(k)) ? own : null; };
   function sortedAs(c) {
-    const own = prefs.sorted[c.id];
+    const own = ownSort(c);
     if (!own) return null;
     const { kind, to, n = 0 } = typeof own === 'string' ? { kind: own } : own;
     const moved = Math.min(n, c.points);
     return [[kind, c.points - moved], [to, moved]].filter(([name, sum], i) => name && (sum || !i));
   }
-  const kindOf = (c) => prefs.kinds[semId] && (sortedAs(c)?.map(([name, sum], _, all) => (all.length > 1 ? `${num(sum)} ${name}` : name)).join(' + ') || sapKind(c.id));
+  const kindOf = (c) => prefs.kinds[semId] && (sortedAs(c)?.map(([name, sum], _, all) => (all.length > 1 ? `${num(sum)} ${name}` : name)).join(' + ') || sapKind(c));
 
   // Brings everything from SAP, so nobody has to walk through its screens.
   // An older semester is read only when it is the one on screen.
@@ -278,6 +289,13 @@
     if (syncing) { again = true; return; }
     syncing = true;
     const mine = ++reading;
+    if (!studies()) { // no courses, grades or registration to ask about
+      syncing = false; syncError = false;
+      await readName(true);
+      if (mine !== reading) return;
+      stamp('', true); soft(); ahead();
+      return;
+    }
     let reads, whole = false; // whether everything on the screens is from now
     const read = (load) => { reads.push(load.then(() => true, () => false)); };
     fresh();
@@ -362,9 +380,9 @@
   async function ahead() {
     if (early) return;
     early = true;
-    if (isOpen()) marks.ahead(); // another site, so it waits for nothing here
+    if (isOpen() && studies()) marks.ahead(); // another site, so it waits for nothing here
     const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-    let left = [...screenReads, () => custom.again().then(() => { if (custom.given('audit') === null) throw new Error('tiles'); }),
+    let left = [...(studies() ? screenReads : []), () => custom.again().then(() => { if (custom.given(studies() ? 'audit' : 'hours') === null) throw new Error('tiles'); }),
       ...firsts.map(({ view: name, read }) => async () => {
         if (custom.given(name) === null) throw new Error('tiles');
         if (custom.given(name)) { await read(); if (!stamps[name]) stamp(name, true); }
@@ -379,13 +397,17 @@
     if (isOpen()) frontload();
   }
 
+  // What SAP did not give: said on the screen, instead of waiting for it without end.
+  const unread = new Set();
+  const answered = (key, load) => load.then((x) => { unread.delete(key); return x; }, (e) => { unread.add(key); soft(); throw e; });
+  const awaited = (key, wait, failed) => (unread.has(key) ? h('p', { className: 'notice' }, failed, ' ', h('button', { className: 'pill', onclick: () => { unread.delete(key); sync(); render(); } }, 'ניסיון נוסף')) : h('p', { className: 'soft' }, wait));
   // Two readings of the pinned courses can be on their way together, and the older may come last.
   const pinTurn = {};
   function setPins(id, list) { pinTurn[id] = (pinTurn[id] || 0) + 1; if (list) pins[id] = list; }
   function readPins(s) {
     setPins(s.id);
     const mine = pinTurn[s.id];
-    return api.pinned(s).then((p) => { if (mine === pinTurn[s.id]) { pins[s.id] = p; soft(); } });
+    return answered(`pins ${s.id}`, api.pinned(s)).then((p) => { if (mine === pinTurn[s.id]) { pins[s.id] = p; soft(); } });
   }
 
   async function syncCourses(s) {
@@ -432,7 +454,7 @@
   async function syncKinds(s) {
     // The names of its sections in English come with it, so for another language it is read once more.
     if (Date.now() - (prefs.kinds[s.id]?.at || 0) < 7 * 864e5 && (!sapWords.want() || prefs.kinds[s.id].abroad)) return;
-    const courses = await api.plan(s); // first: prefs.kinds may be another object by the time SAP answers
+    const courses = await answered(`kinds ${s.id}`, api.plan(s)); // first: prefs.kinds may be another object by the time SAP answers
     // An empty one was not arranged by SAP yet, so it is asked for again after an hour.
     prefs.kinds[s.id] = { at: Date.now() - (Object.keys(courses).length ? 0 : 7 * 864e5 - 36e5), courses, abroad: sapWords.want() };
     store({ kinds: prefs.kinds });
@@ -661,7 +683,7 @@
 
   // What else can be done with a course right now. A semester that ended has no actions.
   function courseActions(c) {
-    if (past()) return '';
+    if (past() || !studies()) return '';
     const p = plan().find((x) => x.id === c.id);
     const pinned = (pins[semId] || []).find((x) => x.id === c.id);
     const button = (name, onclick, className = 'pill soft-fill') => h('button', { className, onclick }, name);
@@ -720,7 +742,7 @@
     load();
     return box;
   }
-  const sectionsOf = (c) => sortedAs(c) || [[sapKind(c.id) || UNSORTED, c.points]];
+  const sectionsOf = (c) => sortedAs(c) || [[sapKind(c) || UNSORTED, c.points]];
   const leftOut = (c) => (spoken.kind === TONGUE ? !!spoken.pick && !!spoken.of && spoken.of(c.id) !== spoken.pick : !!spoken.kind && !sectionsOf(c).some(([kind]) => kind === spoken.kind));
   function bubble() {
     return spoken.kind === TONGUE ? tongues(plan().map((c) => c.id), spoken.pick, (pick, of) => { spoken = { ...spoken, pick, of }; showTongue(); }, true) : h('div', { className: 'bubble', hidden: true });
@@ -734,7 +756,7 @@
 
   // Credits by the sections of the student's plan in SAP. Nothing is guessed.
   function kindSummary(mine) {
-    if (!prefs.kinds[semId]) return h('p', { className: 'soft' }, 'מביא את סיווג הנק"ז מ-SAP...');
+    if (!prefs.kinds[semId]) return awaited(`kinds ${semId}`, 'מביא את סיווג הנק"ז מ-SAP...', 'לא הצלחתי לקבל את המידע מ-SAP.');
     const sums = new Map();
     for (const c of mine) {
       for (const [kind, sum] of sectionsOf(c)) sums.set(kind, (sums.get(kind) || 0) + sum);
@@ -757,11 +779,13 @@
   function progress() {
     const kinds = prefs.kinds[sems?.current]?.courses;
     if (!earned) return null;
-    const catalogue = api.required(earned.programme || {}, prefs.catalogue);
-    const rows = new Map(SECTIONS.map((name) => [name, { name, done: 0, now: 0 }]));
+    const advanced = graduate() ? api.advanced(earned.level, earned.faculties[0], prefs.catalogue) : null, catalogue = advanced ? null : api.required(earned.programme || {}, prefs.catalogue), source = advanced || catalogue;
+    const rows = new Map(sections().map((name) => [name, { name, done: 0, now: 0 }]));
     const unsure = [], sure = [];
-    if (kinds) for (const field of ['done', 'now']) for (const c of earned[field]) {
-      let name = api.kind(kinds[c.id]) || UNSORTED;
+    // Where SAP tells an advanced degree from the first one, only the courses of the advanced one count for it.
+    const some = [...earned.done, ...earned.now].some((c) => c.advanced), counts = (list) => (advanced && some ? list.filter((c) => c.advanced) : list);
+    if (advanced || kinds) for (const field of ['done', 'now']) for (const c of counts(earned[field])) {
+      let name = (advanced ? sapKind(c) : api.kind(kinds[c.id])) || UNSORTED;
       if (name === UNSORTED || name === DEPENDS) { unsure.push(c); name = UNSORTED; } else sure.push(c);
       if (name === 'אנגלית' && catalogue) name = 'חובה'; // where the catalogue counts it
       for (const [section, sum] of sortedAs(c) || [[name, c.points]]) {
@@ -769,10 +793,11 @@
         rows.get(section)[field] += sum;
       }
     }
-    const sum = (list) => list.reduce((n, c) => n + c.points, 0);
-    const need = (key) => prefs.needs[key] ?? catalogue?.needs[key] ?? 0;
-    const order = (r) => (r.name === UNSORTED ? 99 : (SECTIONS.indexOf(r.name) + 1 || 50));
-    return { sorted: !!kinds, catalogue, unsure, sure, total: { name: 'לתואר', done: sum(earned.done), now: sum(earned.now), need: need('total') },
+    const needKey = (key) => (advanced ? `advanced ${key}` : key), need = (key) => prefs.needs[needKey(key)] ?? source?.needs[key] ?? 0; // an advanced degree has numbers of its own
+    // Courses that complete a first degree count only where the route asks for them.
+    const sum = (field) => (advanced ? [...rows.values()].filter((r) => r.name !== 'השלמות' || need(r.name)).reduce((n, r) => n + r[field], 0) : earned[field].reduce((n, c) => n + c.points, 0));
+    const order = (r) => (r.name === UNSORTED ? 99 : (sections().indexOf(r.name) + 1 || 50));
+    return { sorted: !!(advanced || kinds), catalogue, advanced, source, needKey, unsure, sure, total: { name: 'לתואר', done: sum('done'), now: sum('now'), need: need('total') },
       rows: [...rows.values()].map((r) => ({ ...r, need: need(r.name) })).sort((x, y) => order(x) - order(y)) };
   }
   const share = (n, r) => `${Math.max(0, Math.min(100, (n / r.need) * 100))}%`;
@@ -784,26 +809,29 @@
   // The tiny drawing beside the name of a section. It is kept, so that new numbers do not start it over.
   const badges = new Map();
   function badge(name, at) {
-    const own = api.facultyDrawing(api.facultyOf(earned?.programme?.code) || earned?.faculties?.[0]);
-    const kind = { 'לתואר': 'cap', 'חובה': 'must', 'בחירה פקולטית': own, 'מל"ג': 'globe', 'ספורט': 'sport', 'בחירה חופשית': 'free' }[name], key = `${at} ${name} ${kind}`;
-    if (kind && !badges.has(key)) badges.set(key, CrackPieDoodles(`badge-${kind}`, calm.matches));
+    const own = (earned?.faculties?.length ? earned.faculties : ['']).slice(0, 2).map(api.facultyDrawing).join(' plus '); // two for a combined programme, which has electives of both
+    const kind = { 'לתואר': 'cap', 'חובה': 'must', 'בחירה פקולטית': own, 'מל"ג': 'globe', 'ספורט': 'sport', 'בחירה חופשית': 'free', 'קורסים מתקדמים': own, 'מחקר': 'lens', 'אנגלית': 'letters' }[name], key = `${at} ${name} ${kind}`;
+    const draw = (x) => CrackPieDoodles(`badge-${x}`, calm.matches), all = kind?.split(' ') || [];
+    if (kind && !badges.has(key)) badges.set(key, all.length > 1 ? h('span', { className: 'pair', 'aria-hidden': 'true' }, ...all.map(draw)) : draw(kind));
     return kind ? badges.get(key) : '';
   }
+  const nameOf = (r, at, tag, className = '') => { const drawing = badge(r.name, at), two = drawing && drawing.className === 'pair' ? ' two' : ''; return tag === 'b' ? h('b', { className: `${className} named${two}` }, r.name, drawing) : h('span', { className: `named${two}` }, h('span', { className: 'name' }, r.name), drawing); };
 
   // The bar at the top: how much was completed out of what is required, by section.
   function meters() {
+    if (!studies()) { ui.meters.hidden = ui.arrange.hidden = true; return; }
     const p = progress();
     const editing = view === 'customize' && !!p?.sorted;
     ui.meters.hidden = editing;
     ui.arrange.hidden = !editing;
-    if (!p) { ui.meters.replaceChildren(h('span', { className: 'soft' }, earnedError ? 'הנק"ז לא נטען מ-SAP' : 'מביא את הנק"ז שלך...')); return; }
+    if (!p) { ui.meters.replaceChildren(h('span', { className: 'soft' }, earnedError || semError ? 'הנק"ז לא נטען מ-SAP' : 'מביא את הנק"ז שלך...')); return; }
     const rows = [p.total, ...p.rows.filter((r) => p.sorted && (r.done || r.now || r.need))];
     const list = custom.arrange('meters', rows.map((r) => r.name).filter((name) => name !== UNSORTED)).map((name) => rows.find((r) => r.name === name));
     if (editing) { ui.arrange.replaceChildren(...list.map((r) => custom.editMeter(r.name, h('span', { className: 'name' }, r.name), amount(r)))); return; }
     ui.meters.replaceChildren(...[...list, ...rows.filter((r) => r.name === UNSORTED)].map((r) => (r.name === UNSORTED
       ? h('span', { className: 'meter unsure' }, h('span', { className: 'name' }, 'לסיווג'), ' ', amount({ done: r.done + r.now }), ' ', h('small', {}, 'לחיצה לסיווג'))
       // Courses being taken now are shown too: classifying one of them must be seen here.
-      : h('span', { className: 'meter' }, h('span', { className: 'named' }, h('span', { className: 'name' }, r.name), badge(r.name, 'top')), ' ', amount(r), ' ', track(r), r.now ? h('small', {}, ltr(`+${num(r.now)}`), ' בלימודים') : ''))));
+      : h('span', { className: 'meter' }, nameOf(r, 'top', 'span'), ' ', amount(r), ' ', track(r), r.now ? h('small', {}, ltr(`+${num(r.now)}`), ' בלימודים') : ''))));
   }
 
   // Changes how one course is counted, once "שמור" is pressed. Splitting is rare, so it is
@@ -819,7 +847,7 @@
       hold([...box.querySelectorAll('select,button')].find((x) => [label(x), words.t(label(x))].includes(at)) || (at && box.querySelector('select')));
     };
     const set = (value, again = true) => {
-      if (value === (prefs.sorted[c.id] || '')) drafts.delete(c.id); else drafts.set(c.id, value);
+      if (value === (ownSort(c) || '')) drafts.delete(c.id); else drafts.set(c.id, value);
       status.textContent = '';
       if (again) redraw();
     };
@@ -835,15 +863,15 @@
       changed();
     };
     function draw() {
-      const draft = drafts.has(c.id), own = draft ? drafts.get(c.id) : prefs.sorted[c.id], kind = own?.kind || own || '';
+      const draft = drafts.has(c.id), own = draft ? drafts.get(c.id) : ownSort(c), kind = own?.kind || own || '';
       let split = own && typeof own === 'object' ? own : null;
       const list = (name, value, options, picked) => {
         const el = h('select', { 'aria-label': `${name}: ${c.name}`, onchange: () => picked(el.value) }, ...options.map(([v, text]) => h('option', { value: v }, text)));
         el.value = value;
         return el;
       };
-      const others = (k) => SECTIONS.filter((s) => s !== k);
-      const main = list('סיווג', kind, [['', sap && sap !== DEPENDS ? `${sap} (לפי SAP)` : 'בחירת סיווג'], ...SECTIONS.map((s) => [s, s])],
+      const others = (k) => sections().filter((s) => s !== k);
+      const main = list('סיווג', kind, [['', sap && sap !== DEPENDS ? graduate() ? `${sap} (לפי שם הקורס)` : `${sap} (לפי SAP)` : 'בחירת סיווג'], ...sections().map((s) => [s, s])],
         (v) => set(v && split ? { ...split, kind: v, to: split.to === v ? others(v).at(-1) : split.to } : v));
       const rest = h('small', { className: 'rest' });
       const left = () => { if (split) rest.textContent = `היתר, ${num(c.points - split.n)} נק"ז: ${split.kind}`; };
@@ -870,11 +898,12 @@
     head('הנק"ז שלי', false);
     const p = progress();
     if (!p) {
-      return [earnedError ? h('p', { className: 'notice' }, 'לא הצלחתי לקבל את הנק"ז מ-SAP. ', h('button', { className: 'pill', onclick: () => { earnedError = false; sync(); render(); } }, 'ניסיון נוסף'))
+      return [semError ? semesterStatus() : earnedError ? h('p', { className: 'notice' }, 'לא הצלחתי לקבל את הנק"ז מ-SAP. ', h('button', { className: 'pill', onclick: () => { earnedError = false; sync(); render(); } }, 'ניסיון נוסף'))
         : h('p', { className: 'soft' }, 'מביא את הנק"ז והסיווג מ-SAP...')];
     }
-    const reset = h('button', { className: 'pill soft-fill', onclick: () => { prefs.needs = {}; store({ needs: {} }); render(); } }, 'חזרה למספרים של הקטלוג');
-    const corrected = () => { reset.hidden = !p.catalogue || !Object.keys(prefs.needs).length; };
+    const mineToo = (k) => k.startsWith('advanced ') === !!p.advanced; // the numbers of the degree on the screen
+    const reset = h('button', { className: 'pill soft-fill', onclick: () => { prefs.needs = Object.fromEntries(Object.entries(prefs.needs).filter(([k]) => !mineToo(k))); store({ needs: prefs.needs }); render(); } }, p.advanced ? 'חזרה למספרים של הכללים' : 'חזרה למספרים של הקטלוג');
+    const corrected = () => { reset.hidden = !p.source || !Object.keys(prefs.needs).some(mineToo); };
     corrected();
     const line = (r, key) => {
       const shown = h('span', { className: 'sum' });
@@ -886,32 +915,38 @@
       draw();
       const need = h('input', { type: 'number', min: 0, max: 400, step: 0.5, value: r.need || '', placeholder: 'כמה?', 'aria-label': `נדרש: ${r.name}`, oninput: () => {
         r.need = Math.max(0, Number(need.value) || 0);
-        if (need.value === '' || r.need === p.catalogue?.needs[key]) { delete prefs.needs[key]; r.need = p.catalogue?.needs[key] || 0; } else prefs.needs[key] = r.need;
+        if (need.value === '' || r.need === p.source?.needs[key]) { delete prefs.needs[p.needKey(key)]; r.need = p.source?.needs[key] || 0; } else prefs.needs[p.needKey(key)] = r.need;
         store({ needs: prefs.needs });
         corrected();
         draw();
         meters();
       } });
-      return h('li', { className: key === 'total' ? 'whole' : '' }, h('b', { className: 'name named' }, r.name, badge(r.name, 'degree')), bar, shown, h('label', {}, 'נדרש', need));
+      return h('li', { className: key === 'total' ? 'whole' : '' }, nameOf(r, 'degree', 'b', 'name'), bar, shown, h('label', {}, 'נדרש', need));
     };
     const rows = h('ul', { className: 'degree' });
     const drawRows = () => { const x = progress(); rows.replaceChildren(line(x.total, 'total'), ...x.rows.filter((r) => x.sorted && r.name !== UNSORTED).map((r) => line(r, r.name))); };
     drawRows();
     const pickKind = (c) => h('li', {}, h('span', { className: 'name' }, c.name, h('small', {}, ltr(c.id), `, ${num(c.points)} נק"ז`)),
-      sorter(c, sapKind(c.id, sems.current), () => { drawRows(); meters(); }));
+      sorter(c, sapKind(c, sems.current), () => { drawRows(); meters(); }));
+    const x = p.advanced, link = (href, name) => h('a', { className: 'pill soft-fill', href, target: '_blank', rel: 'noopener noreferrer' }, name);
     return [
-      h('p', { className: 'soft' }, 'מה שהושלם מגיע מ-SAP. ', p.catalogue
+      ...(x ? [h('p', { className: 'soft' }, 'מה שהושלם מגיע מ-SAP. הנדרש הוא המינימום לפי הכללים של הטכניון, והפקולטה יכולה לדרוש יותר. אם שלך אחר, מתקנים את המספרים.'),
+        h('label', { className: 'choice' }, 'המסלול', h('select', { 'aria-label': 'המסלול', onchange: (e) => { prefs.catalogue = e.target.value; store({ catalogue: prefs.catalogue }); meters(); render(); hold(ui.main.querySelector('.choice select')); } },
+          ...x.routes.map(([name, list]) => h('optgroup', { label: name }, ...list.map(([id, route]) => h('option', { value: id, selected: id === x.id }, route))))))] : [h('p', { className: 'soft' }, 'מה שהושלם מגיע מ-SAP. ', p.catalogue
         ? h('span', {}, 'הנדרש לפי ', h('a', { href: p.catalogue.source, target: '_blank', rel: 'noreferrer' }, `קטלוג הטכניון ${p.catalogue.year}`), `, ${earned.programme.name}. אפשר לסיים לפי הקטלוג של השנה שבה התחלת או לפי קטלוג מאוחר יותר. אם שלך אחר, מתקנים את המספרים.`)
-        : 'את הנדרש בתוכנית שלך לא מצאתי בצורה חד משמעית בקטלוג, אז כותבים אותו כאן פעם אחת והוא נשמר.'),
+        : 'את הנדרש בתוכנית שלך לא מצאתי בצורה חד משמעית בקטלוג, אז כותבים אותו כאן פעם אחת והוא נשמר.')]),
       p.catalogue ? h('label', { className: 'choice' }, 'לפי איזה קטלוג', h('select', { 'aria-label': 'לפי איזה קטלוג', onchange: (e) => { prefs.catalogue = e.target.value; store({ catalogue: prefs.catalogue }); meters(); render(); hold(ui.main.querySelector('.choice select')); } },
         ...p.catalogue.years.map((y, i) => h('option', { value: y, selected: y === p.catalogue.year }, i ? y : `${y} (החדש ביותר)`)))) : '',
       rows,
       reset,
       h('p', { className: 'key' }, h('span', { className: 'full' }), 'הושלם', h('span', { className: 'part' }), 'בלימודים עכשיו'),
-      p.sorted ? '' : h('p', { className: 'soft' }, 'מביא את הסיווג מ-SAP...'),
+      x ? h('section', { className: 'where' }, h('h3', { className: 'section' }, 'מה עוד נדרש'), h('ul', { className: 'asks' }, ...x.steps.map((step) => h('li', {}, h('span', { className: 'name' }, step)))),
+        h('p', { className: 'soft' }, 'CrackPie לא יודע מה מהרשימה הזו כבר הושלם.'), h('div', { className: 'actions' }, link(x.source, 'הדרישות באתר של בית הספר לתארים מתקדמים'),
+          h('button', { className: 'pill soft-fill', onclick: () => go('audit') }, 'בדיקת גמר תואר'), h('button', { className: 'pill soft-fill', onclick: () => go('thesis') }, 'התזה שלי'))) : '',
+      p.sorted ? '' : awaited(`kinds ${sems.current}`, 'מביא את הסיווג מ-SAP...', 'לא הצלחתי לקבל את המידע מ-SAP.'),
       ...(p.unsure.length ? [h('h3', { className: 'section' }, 'קורסים ש-SAP לא מסווג'), h('p', { className: 'soft' }, 'בוחרים סיווג ולוחצים "שמור". הוא נשמר בדפדפן שלך ונספר בסרגל.'), h('ul', { className: 'asks' }, ...p.unsure.map(pickKind))] : []),
       ...(p.sure.length ? [h('details', { className: 'more' }, h('summary', {}, h('span', { className: 'name' }, 'שינוי הסיווג של שאר הקורסים'), icon('M6 9l6 6 6-6')),
-        h('p', { className: 'soft' }, 'ברירת המחדל היא הסיווג של SAP. אם קורס נחשב לך אחרת, בוחרים כאן ולוחצים "שמור".'), h('ul', { className: 'asks' }, ...p.sure.map(pickKind)))] : []),
+        h('p', { className: 'soft' }, x ? 'SAP לא מסווג קורסים של תואר מתקדם, ולכן הסיווג כאן הוא לפי שם הקורס. אם קורס נחשב לך אחרת, בוחרים כאן ולוחצים "שמור".' : 'ברירת המחדל היא הסיווג של SAP. אם קורס נחשב לך אחרת, בוחרים כאן ולוחצים "שמור".'), h('ul', { className: 'asks' }, ...p.sure.map(pickKind)))] : []),
       cloud.card(),
     ];
   }
@@ -1193,7 +1228,7 @@
     head('הנעוצים שלי', true);
     if (!sem()) return [semesterStatus()];
     const list = pins[semId];
-    if (!list) return [h('p', { className: 'soft' }, 'מביא את הקורסים הנעוצים מ-SAP...')];
+    if (!list) return [awaited(`pins ${semId}`, 'מביא את הקורסים הנעוצים מ-SAP...', 'לא הצלחתי לקבל את הקורסים מ-SAP.')];
     if (!list.length) return [...cheese.status(sem()), h('div', { className: 'empty' }, h('h3', {}, 'אין קורסים נעוצים בסמסטר הזה'), h('p', {}, 'בקטלוג פותחים קורס ולוחצים "נעיצה ב-SAP", והוא נשמר כאן לקראת הרישום.'),
       h('button', { className: 'pill primary', onclick: () => go('catalog') }, 'לקטלוג הקורסים'))];
     return [period(), ...cheese.status(sem()), h('p', { className: 'soft' }, past() ? 'הסמסטר הזה הסתיים.' : 'פותחים קורס כדי לבחור קבוצה, להירשם או להסיר את הנעיצה.'), h('div', { className: 'list' }, ...list.map(courseCard))];
@@ -1203,7 +1238,7 @@
   const needsTests = () => ['exams', 'today', 'more'].includes(view);
   // Read when the screen is opened, and never saved.
   function loadTests() {
-    if (!sems) return Promise.resolve();
+    if (!sems || !studies()) return Promise.resolve();
     const load = api.myExams(going());
     load.then((x) => { tests = x; testsError = false; soft(); }, () => { testsError = true; soft(); });
     return load;
@@ -1295,7 +1330,7 @@
     return own.length ? own : [FREE];
   };
   function filters(all) {
-    const ready = !!prefs.kinds[semId];
+    const ready = !studies() || !!prefs.kinds[semId];
     const choice = (label, value, options, set) => {
       const el = h('select', { 'aria-label': label, onchange: () => {
         set(el.value);
@@ -1306,8 +1341,8 @@
       el.value = value;
       return h('label', {}, label, el);
     };
-    const inPlan = ready ? new Set(Object.values(prefs.kinds[semId].courses).flatMap((x) => api.kinds(x))) : new Set();
-    const kinds = [...SECTIONS, ...[...inPlan].filter((k) => k !== 'אנגלית' && !SECTIONS.includes(k))];
+    const inPlan = ready && studies() ? new Set(Object.values(prefs.kinds[semId].courses).flatMap((x) => api.kinds(x))) : new Set();
+    const kinds = !studies() ? [] : [...(graduate() ? [FREE] : SECTIONS), ...[...inPlan].filter((k) => k !== 'אנגלית' && !(graduate() ? [FREE] : SECTIONS).includes(k))];
     const faculties = [...new Set(all.map((c) => c.faculty).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
     if (!ready) { // rarely: the first minute of a semester that was never opened
       const mine = turn;
@@ -1418,13 +1453,13 @@
           h('span', {}, ...(e.times.length ? e.times.flatMap((t, i) => [i ? ', ' : '', `${api.DAYS[t.day]} `, ltr(`${t.from}-${t.to}`)]) : [e.text || 'אין שעות'])),
           h('span', {}, e.staff.join(', ') || 'סגל לא פורסם'))),
         clash.length ? h('span', { className: 'clash' }, `חופף עם ${clash.join(', ')}`) : '', seats),
-        past() ? '' : h('div', { className: 'take' }, h('button', {
+        past() || !studies() ? '' : h('div', { className: 'take' }, h('button', {
           className: chosen ? 'pill' : 'pill primary', disabled: chosen, 'aria-label': `קבוצה ${g.group}: ${chosen ? 'במערכת' : 'הוספה למערכת'}`,
           onclick: () => { choose(c, g); show(list); chose(); },
         }, chosen ? 'במערכת' : 'הוספה למערכת'), chosen ? sendGroup(mine) : ''));
     };
     const show = (list) => box.replaceChildren(...(list.length ? list.map((g) => row(g, list)) : [h('p', { className: 'soft' }, 'SAP לא פרסם עדיין קבוצות לקורס בסמסטר הזה.'),
-      !past() && !plan().some((x) => x.id === c.id) ? h('button', { className: 'pill soft-fill', onclick: () => { put(c, {}); show(list); chose(); } }, 'שמירה בתכנון') : '']));
+      !past() && studies() && !plan().some((x) => x.id === c.id) ? h('button', { className: 'pill soft-fill', onclick: () => { put(c, {}); show(list); chose(); } }, 'שמירה בתכנון') : '']));
     const load = () => api.groups(semester, c.id).then(show, () => box.replaceChildren(h('p', {}, 'לא הצלחתי לטעון את הקבוצות. ', h('button', { className: 'pill', onclick: load }, 'ניסיון נוסף'))));
     load();
     return box;
@@ -1465,13 +1500,13 @@
       const grades = h('div', { className: 'fact' }, h('h3', {}, 'ממוצע הקורס'), h('span', { className: 'soft' }, 'טוען...'));
       const exams = h('div', { className: 'fact' }, h('h3', {}, 'מבחנים'), h('span', { className: 'soft' }, 'טוען...'));
       const actions = h('div', {}, courseActions(c));
-      const kind = h('div', { className: 'fact' }, h('h3', {}, 'סיווג הנק"ז'), sorter(c, sapKind(c.id), () => {
+      const kind = h('div', { className: 'fact' }, h('h3', {}, 'סיווג הנק"ז'), sorter(c, sapKind(c), () => {
         describe();
         meters();
         ui.main.querySelector('ul.kinds')?.replaceWith(kindSummary(plan()));
       }));
       const warn = h('div', { role: 'status' }), about = h('div', { className: 'facts' }), notes = h('div');
-      if (!past()) api.missing(semester, c.id).then((ways) => { if (ways?.length) warn.replaceChildren(h('div', { className: 'notice needs' }, ...missingText(ways).map((x) => h('p', {}, x)))); }, () => {});
+      if (!past() && studies()) api.missing(semester, c.id).then((ways) => { if (ways?.length) warn.replaceChildren(h('div', { className: 'notice needs' }, ...missingText(ways).map((x) => h('p', {}, x)))); }, () => {});
       const tell = () => api.details(semester, c.id).then((x) => {
         const fact = (title, text) => (text ? h('div', { className: 'fact' }, h('h3', {}, title), h('bdi', {}, text)) : '');
         about.replaceChildren(...[fact(x.staff.length > 1 ? 'מרצים אחראים' : 'מרצה אחראי', x.staff.join(', ')), fact('שפת ההוראה', x.language)].filter(Boolean));
@@ -1481,7 +1516,7 @@
         notes.replaceChildren(...[said('הערה לסמסטר', x.semesterNote), said('הערות לקורס', x.note), ...(x.syllabus ? [h('div', { className: 'actions' }, press), syllabus] : [])].filter(Boolean));
       }, () => notes.replaceChildren(h('p', { className: 'soft' }, 'פרטי הקורס לא נטענו. ', h('button', { className: 'pill', onclick: tell }, 'ניסיון נוסף'))));
       tell();
-      body.replaceChildren(warn, actions, h('div', { className: 'facts' }, grades, exams, kind), about, notes, groupList(c, () => { label(); actions.replaceChildren(courseActions(c)); }));
+      body.replaceChildren(warn, actions, h('div', { className: 'facts' }, grades, exams, studies() ? kind : ''), about, notes, groupList(c, () => { label(); actions.replaceChildren(courseActions(c)); }));
       const set = (el, ...kids) => el.replaceChildren(el.firstChild, ...kids);
       const failed = (el) => () => set(el, 'לא הצלחתי לטעון');
       api.grades(c.id).then((g) => set(grades, ...(g.length ? [
@@ -1611,7 +1646,7 @@
   function more() {
     const item = (name, d, onclick) => h('button', { className: 'entry', onclick }, icon(d), h('span', {}, name));
     return mobile.more([
-      cloud.on() ? '' : item('חיבור למחשב', LINKED, () => cloud.start()),
+      cloud.on() || !studies() ? '' : item('חיבור למחשב', LINKED, () => cloud.start()),
       item('התאמה אישית', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', () => go('customize')),
       item(`מראה: ${THEMES[prefs.theme][0].replace('המחשב', 'המכשיר')}`, THEMES.dark[1], () => { nextTheme(); render(); }),
       h('label', { className: 'entry' }, icon(GLOBE), h('span', {}, 'שפה'), languages()),
@@ -1631,24 +1666,48 @@
   const { links: securityLinks, ...life } = CrackPieLife({ h, ltr, head, web, here: () => isOpen() && view === 'print', tools });
   yearly = CrackPieYear({ h, head, tools });
   Object.assign(screens, life, { year: yearly.year }, { places: CrackPiePlaces({ h, head, tools }).places });
-  const free = CrackPieRooms({ h, head, sems: () => sems, yearly, tools });
+  const free = CrackPieRooms({ h, head, sems: () => sems, status: semesterStatus, yearly, tools });
   screens.rooms = free.screen;
   if (!web) screens.parking = CrackPiePermit({ h, ltr, head, here: () => isOpen() && view === 'parking', links: securityLinks, tools }).screen;
   // ---- the student's own arrangement, and SAP screens inside CrackPie ----
   const custom = CrackPieCustom({ h, icon, head, go: (v) => go(v), render: () => render(), store, prefs: () => prefs, entries: ENTRIES,
     small: () => mobile.small.matches, phone: !!web, parts: mobile.PARTS,
-    sections: { window: 'חלון הרישום', credits: 'סיכום הנק"ז', courses: 'הקורסים', dropped: 'קורסים שלא הושלמו' }, say: (text) => { notice = text; render(); notice = ''; }, forgetFrame: (id) => { frames.get(id)?.remove(); frames.delete(id); }, startPick });
+    sections: { window: 'חלון הרישום', credits: 'סיכום הנק"ז', courses: 'הקורסים', dropped: 'קורסים שלא הושלמו' }, say: (text) => { notice = text; render(); notice = ''; }, forgetFrame: (id) => { frames.get(id)?.remove(); frames.delete(id); }, startPick, studies, staff, about: () => whoIs() });
   const leaveCustom = () => go(['customize', 'more'].includes(before) ? 'today' : before); // back to where it was opened
-  custom.connect({ leave: leaveCustom, here: () => view === 'customize', redrawNav: () => { drawNav(); if (host) bar(); } });
+  custom.connect({ leave: leaveCustom, here: () => view === 'customize', redrawNav: () => { drawNav(); if (host) bar(); if (staff()) soft(); } });
+  // ---- a student or the staff ----
+  const ROLES = { student: 'סטודנט', graduate: 'סטודנט לתואר מתקדם', staff: 'צוות', both: 'סטודנט וגם צוות' };
+  // The screens change with whoever it is, and a screen that is not theirs is left.
+  function become(values) {
+    const was = role();
+    Object.assign(prefs, values); store(values);
+    if (role() === was) return;
+    early = false; // the other one has other things to read in advance
+    if (!host) return;
+    if (!custom.fits(view)) go('today', true); else render();
+    if (sems) sync();
+  }
+  // Asked of SAP on every sign-in: another person may be using this browser, and a student may become staff.
+  let whoami = null;
+  const whoAmI = (tries = 0) => (whoami ||= api.role().then((x) => { if (x.role !== prefs.found) become({ found: x.role }); return x; }, () => {
+    whoami = null;
+    if (tries < WAITS.length) setTimeout(() => { if (!whoami && alive() && !data.login) whoAmI(tries + 1); }, WAITS[tries]);
+    return null;
+  }));
+  const whoIs = () => h('div', {}, h('label', { className: 'choice' }, 'סוג המשתמש', h('select', { 'aria-label': 'סוג המשתמש', onchange: (e) => { become({ role: e.target.value }); meters(); render(); hold([...ui.main.querySelectorAll('select')].find((x) => x.value === prefs.role)); } },
+    ...[['', `זיהוי אוטומטי: ${ROLES[prefs.found !== 'staff' && earned?.level ? 'graduate' : prefs.found || 'student']}`], ...Object.entries(ROLES)].map(([value, name]) => h('option', { value, selected: value === prefs.role }, name)))),
+    h('p', { className: 'soft' }, 'מי שיש לו ב-SAP משרה בטכניון ואין לו תוכנית לימודים מזוהה כצוות. לצוות מוצגים המסכים ש-SAP נותן לו, בלי רישום, ציונים ונק"ז.'),
+    h('p', { className: 'soft' }, 'תואר מתקדם מזוהה לפי שם התוכנית או התואר ב-SAP. אם הזיהוי לא נכון, בוחרים כאן.'));
+  const forStaff = () => (role() === 'staff' && !prefs.role ? h('p', { className: 'notice' }, 'מוצגים כאן המסכים של צוות הטכניון. ', h('button', { className: 'pill', onclick: () => become({ role: 'student' }) }, 'אני סטודנט')) : '');
   // ---- the schedule the student built in CheeseFork ----
-  const cheese = CrackPieCheese({ h, act, store, prefs: () => prefs, pins: (id) => pins[id], setPins,
+  const cheese = CrackPieCheese({ h, act, store, prefs: () => prefs, sure: () => known, pins: (id) => pins[id], setPins,
     semesters: () => (sems ? sems.list.slice(sems.list.findIndex((s) => s.id === sems.current)) : []), say: (text) => { notice = text; soft(); }, choose: (id) => { semId = id; },
     redraw: () => { if (view !== 'pinned') return; const held = root.activeElement?.hasAttribute('data-pull'); render(); if (held) ui.main.querySelector('[data-pull]')?.focus({ preventScroll: true }); } });
   // An opened screen stays loaded while the student looks at others, with what was typed in it.
   const frames = new Map();
   function sapScreen() {
     const link = custom.link(app);
-    if (!link) { view = 'home'; return home(); }
+    if (!link) { view = studies() ? 'home' : 'today'; return VIEWS[view](); }
     head(link.name, false, h('button', { className: 'pill soft-fill', onclick: () => sessionStorage.setItem(CrackPieLinks.BACK, JSON.stringify({ name: CrackPieLinks.FRAME + link.id, at: Date.now() })) }, 'חזרה במסך'),
       h('button', { className: 'pill soft-fill', onclick: () => { frames.get(link.id)?.remove(); frames.delete(link.id); render(); } }, 'טעינה מחדש'));
     return inside(link.id, 'פותח את המסך מ-SAP...', { name: CrackPieLinks.FRAME + link.id, title: link.name, src: link.url });
@@ -1749,7 +1808,7 @@
   }
   const book = web ? null : CrackPieBook({ h, ltr, head, here: () => isOpen() && view === 'bookme', prefs: () => prefs, store, tools });
   const projects = CrackPieProjects({ h, icon, head, web, here: () => isOpen() && view === 'projects', tools });
-  const marks = CrackPieMarks({ h, icon, ltr, head, render: () => { if (view === 'marks') render(); }, here: () => isOpen() && view === 'marks', stamp: (whole) => stamp('marks', whole), num });
+  const marks = CrackPieMarks({ h, icon, ltr, head, render: () => { if (view === 'marks') render(); }, here: () => isOpen() && view === 'marks', stamp: (whole) => stamp('marks', whole), num, advanced: graduate });
 
   // ---- choosing a shortcut in SAP: CrackPie steps aside and waits for a press ----
   function startPick() {
@@ -1802,19 +1861,19 @@
     if (link) frames.get(link.id)?.replaceChildren(h('p', { className: 'notice' }, 'SAP לא מציג את המסך הזה בתוך CrackPie. ', h('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer' }, 'פתיחה בלשונית חדשה')));
   });
 
-  const VIEWS = { customize: custom.customize, app: sapScreen, cheesefork: cheeseScreen, bookme: book ? book.screen : bookScreen, projects: projects.screen, marks: marks.screen, home, degree, pinned: pinnedList, register: registration, catalog, timetable, exams: examRooms, today: () => [find.field(), hello(), mobile.small.matches ? '' : cheese.home(), ...mobile.today(custom.start(), custom.quick())], more, ...screens };
+  const VIEWS = { customize: custom.customize, app: sapScreen, cheesefork: cheeseScreen, bookme: book ? book.screen : bookScreen, projects: projects.screen, marks: marks.screen, home, degree, pinned: pinnedList, register: registration, catalog, timetable, exams: examRooms, today: () => [find.field(), hello(), forStaff(), mobile.small.matches || !studies() ? '' : cheese.home(), ...mobile.today(custom.start(), custom.quick())], more, ...screens };
 
   // ---- the search on the home screen ----
   // A course opens in the catalogue, unfolded.
   let unfold = '';
   function openCourse(id) { go('catalog'); faculty = only = tongue = order = ''; resume = null; ui.search.value = id; unfold = id; render(); }
-  const find = CrackPieFind({ h, icon, ltr, num, phone: () => mobile.small.matches, today: () => ui?.main,
+  const find = CrackPieFind({ h, icon, ltr, num, studies, phone: () => mobile.small.matches, today: () => ui?.main,
     screens: () => [...custom.nav(), ...custom.rest()].filter((e) => e.view !== 'today').map((e) => ({ ...e, outside: e.link && !custom.inside(e.url) ? e.url : '' })),
     open: { entry: (e) => openEntry(e), view: (v) => go(v), course: openCourse, kind: (t) => beginRequest(t) },
     actions: () => [{ name: 'התאמה אישית', also: 'הגדרות סידור עיצוב קיצורים customize settings', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', run: () => go('customize') },
       { name: 'מראה בהיר או כהה', also: 'מצב לילה צבעים ערכת נושא dark light theme', icon: THEMES.dark[1], run: () => { nextTheme(); render(); } },
       ...(earned?.faculties || []).map((name) => ({ name: `לאתר הפקולטה: ${name}`, also: 'אתר', icon: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6', run: () => window.open(api.facultySite(name), '_blank', 'noopener') }))],
-    sources: { mine: async () => plan(), exams: async () => tests || api.myExams(going()), kinds: () => api.requestTypes(), requests: () => api.requests(), marks: () => api.results(), fees: () => api.fees(), catalogue: () => api.courses(sem()) } });
+    sources: () => (!studies() ? { catalogue: () => api.courses(sem()) } : { mine: async () => plan(), exams: async () => tests || api.myExams(going()), kinds: () => api.requestTypes(), requests: () => api.requests(), marks: () => api.results(), fees: () => api.fees(), catalogue: () => api.courses(sem()) }) });
 
   function openEntry(e, root = false) {
     if (e.link && !custom.inside(e.url)) { window.open(e.url, '_blank', 'noopener'); return; }
@@ -1829,15 +1888,29 @@
     const list = custom.tabs(), made = mobile.tabs(list, view, app, (e) => openEntry(e, true)), strip = ui.tabs.firstChild;
     // The same buttons stay, so that a finger that is scrolling them is not interrupted.
     const now = JSON.stringify([words.lang(), list.map((e) => [e.id, e.name, e.url])]);
-    if (strip.dataset.list !== now) { const at = strip.scrollLeft; strip.replaceChildren(...made); strip.dataset.list = now; strip.scrollLeft = at; }
-    else made.forEach((b, i) => strip.children[i].setAttribute('aria-current', b.getAttribute('aria-current')));
+    if (strip.dataset.list !== now) {
+      const at = strip.scrollLeft;
+      strip.replaceChildren(...made); strip.dataset.list = now; strip.scrollLeft = at;
+      if (strip.dataset.lang !== words.lang()) { strip.dataset.lang = words.lang(); strip.dataset.at = ''; } // the bar may have turned around
+      sizes.disconnect(); for (const el of [strip, ...made]) sizes.observe(el);
+    } else made.forEach((b, i) => strip.children[i].setAttribute('aria-current', b.getAttribute('aria-current')));
     edges();
     const on = strip.querySelector('[aria-current=page]'), at = on && `${view} ${app}`;
     if (!on || strip.dataset.at === at || !strip.clientWidth) return;
+    const turned = !strip.dataset.at;
     strip.dataset.at = at; // the screen that is open is brought into sight, once
-    const a = strip.getBoundingClientRect(), b = on.getBoundingClientRect();
-    strip.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+    byHand = false; middle(turned || calm.matches ? 'auto' : 'smooth');
   }
+  function middle(behavior) {
+    const strip = ui.tabs.firstChild, on = strip.querySelector('[aria-current=page]');
+    if (!on || !strip.clientWidth) return;
+    const a = strip.getBoundingClientRect(), b = on.getBoundingClientRect();
+    strip.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, behavior });
+  }
+  // The names are translated, and their font arrives, after the bar was drawn, and a phone is turned: the screen that is
+  // open stays in sight, unless the student has scrolled the bar since.
+  let byHand = false;
+  const sizes = new ResizeObserver(() => { if (!host) return; if (!byHand) middle('auto'); edges(); });
   // An edge fades where there is more of the bar to scroll to.
   function edges() {
     const strip = ui.tabs.firstChild, far = strip.scrollWidth - strip.clientWidth, at = Math.abs(strip.scrollLeft), rtl = getComputedStyle(strip).direction === 'rtl';
@@ -1956,12 +2029,13 @@
   let owned = null, known = false, held = '';
   async function sameStudent() {
     held ||= JSON.stringify(Object.fromEntries(PERSONAL.map((k) => [k, prefs[k]]))); // as it was before anything of this page
-    const number = await api.studentNumber();
+    let number = await api.studentNumber().catch(() => '');
+    if (!number) { const me = await whoAmI(); if (me?.role === 'staff' && me.employee) number = `staff ${me.employee}`; } // whoever works here and does not study
     if (!number) throw new Error('no student number');
     // The name before CrackPie stays in the mark: with another, everyone would look like another student and lose the plans.
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`SuperSap ${number}`)), owner = Array.from(new Uint8Array(digest).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
     if (prefs.owner === owner) return false;
-    const other = !!prefs.owner; // without a mark, it was kept before 0.42.1 and stays with whoever is here
+    const was = role(), other = !!prefs.owner; // without a mark, it was kept before 0.42.1 and stays with whoever is here
     if (other) {
       const { [owner]: back, ...shelf } = prefs.shelf;
       shelf[prefs.owner] = JSON.parse(held); // what was drawn or changed since then is of whoever is here now
@@ -1969,11 +2043,12 @@
     }
     prefs.owner = owner;
     store({ owner, ...(other ? { shelf: prefs.shelf, ...Object.fromEntries(PERSONAL.map((k) => [k, prefs[k]])) } : {}) });
+    if (role() !== was) { early = false; if (host && !custom.fits(view)) go('today', true); } // what the one before chose by hand is gone, and with it their screens
     return other;
   }
   // SAP may fail to say who it is. Then it is asked again, and until it answers nothing goes to or from other devices.
   function whose(tries = 0) {
-    owned ||= sameStudent().then((other) => { known = true; cloud.sync(); return other; }, () => {
+    owned ||= sameStudent().then((other) => { known = true; cloud.sync(); if (sems && isOpen()) cheese.auto(); return other; }, () => {
       owned = null;
       if (!prefs.owner) known = true; // nothing here belongs to anyone else
       if (tries < 8) setTimeout(() => { if (!owned) whose(tries + 1).then((other) => { if (other) { render(); sync(); } }); }, Math.min(4000 * 2 ** tries, 60e3));
@@ -1993,8 +2068,9 @@
   async function loadSemesters() {
     semError = false;
     try {
-      const who = whose();
+      const who = whose(), am = whoAmI();
       sems = await api.semesters();
+      if (!prefs.role && !prefs.found) await Promise.race([am, new Promise((done) => setTimeout(done, 6000))]); // the first time ever: not the screens of a student for a moment
       // Nothing of the plans is shown or changed until it is known whose they are. When SAP is slow with it, it comes later.
       const late = Symbol('late');
       if ((await Promise.race([who, new Promise((done) => setTimeout(done, 6000, late))])) === late) who.then((other) => { if (other) { render(); sync(); } });
@@ -2043,7 +2119,7 @@
     ui.main = h('div', { className: 'screen' });
     ui.dialog = h('dialog', { className: 'sheet', oncancel: (e) => { if (sending) e.preventDefault(); } });
     ui.nav = h('nav', { 'aria-label': 'מסכים' });
-    ui.tabs = h('nav', { className: 'tabs', 'aria-label': 'תפריט' }, h('div', { className: 'strip', onscroll: edges }));
+    ui.tabs = h('nav', { className: 'tabs', 'aria-label': 'תפריט' }, h('div', { className: 'strip', onscroll: edges, onpointerdown: () => { byHand = true; }, onwheel: () => { byHand = true; } }));
     ui.back = h('button', { className: 'pill soft-fill back', hidden: true, onclick: backOut }, icon('M9 5l7 7-7 7'), h('span', {}, 'חזור'));
     ui.panel = h('div', { className: 'panel', role: 'dialog', 'aria-label': 'CrackPie', tabIndex: -1 },
       h('header', {},
@@ -2072,6 +2148,7 @@
 
   function logoff() {
     const el = data.logoff;
+    signedOut = true;
     sessionStorage.removeItem(STATE);
     setOpen(false);
     if (el?.isConnected) clickOriginal(el);
@@ -2134,11 +2211,11 @@
   function begin() {
     const { day, view: at } = prefs.last;
     if (day !== new Date().toDateString()) { if (host) return go('today', true); view = 'today'; }
-    else if (!host && !mobile.small.matches && ENTRIES.some((e) => e.view === at)) view = at;
+    else if (!host && !mobile.small.matches && ENTRIES.some((e) => e.view === at) && custom.fits(at)) view = at;
     remember();
   }
   // Whoever used CrackPie before the tour existed is not new.
-  const tour = CrackPieTour({ h, move, small: mobile.small, words, setLanguage, go: (to) => go(to), places: () => ({ nav: mobile.small.matches ? ui.tabs : ui.nav, find: find.input.parentElement, meters: mobile.small.matches ? ui.tabs.querySelectorAll('.tab')[custom.tabs().findIndex((e) => e.view === 'degree')] : ui.meters }) });
+  const tour = CrackPieTour({ h, move, studies, small: mobile.small, words, setLanguage, go: (to) => go(to), places: () => ({ nav: mobile.small.matches ? ui.tabs : ui.nav, find: find.input.parentElement, meters: mobile.small.matches ? ui.tabs.querySelectorAll('.tab')[custom.tabs().findIndex((e) => e.view === 'degree')] : ui.meters }) });
   let newcomer = false;
   function welcome() {
     if (!(newcomer || tour.midway()) || ui.wrap.hidden || !isOpen()) return;
@@ -2148,6 +2225,7 @@
     tour.start(ui.panel);
   }
   function show() {
+    if (stale) return; // the page is about to start over
     newcomer ||= !prefs.toured && !prefs.last.day && !prefs.owner;
     begin();
     readName();
@@ -2210,8 +2288,11 @@
       handled = false;
       if (host) { setOpen(false); host.remove(); host = null; }
       if (web && !told) { told = true; web.login(); }
+      stale ||= !!sems;
       return;
     }
+    // Whoever signed in now may be someone else, and the grades and the details of the one before are still in the memory of this page.
+    if (stale) { if (stale === true) { stale = 'going'; location.reload(); } return; }
     if (!web && !data.signedIn && !data.app) return;
     if (handled) return;
     handled = true;
@@ -2227,7 +2308,9 @@
   // Another SAP tab changed them. What this page writes is announced here too, a moment later, and would take back what
   // was changed since. So nothing is taken while something is on its way, and then it is read as it is by now.
   async function changed(c) {
-    const keys = ['plans', 'auto', 'theme', 'kinds', 'needs', 'sorted', 'layout', 'links', 'cheese', 'cheeseDone', 'cheeseAuto', 'lang', 'count', 'catalogue', 'same'].filter((k) => c[k]?.newValue !== undefined);
+    // Someone else signed in, in another tab: this one still shows what it read of the student before.
+    if (c.owner?.newValue && prefs.owner && c.owner.newValue !== prefs.owner) { if (stale !== 'going') { stale = 'going'; location.reload(); } return; }
+    const keys = ['plans', 'auto', 'theme', 'kinds', 'needs', 'sorted', 'layout', 'links', 'cheese', 'cheeseDone', 'cheeseAuto', 'lang', 'count', 'catalogue', 'same', 'role'].filter((k) => c[k]?.newValue !== undefined);
     if (!keys.length) return;
     // null: Chrome would mix a default that is an object into what is stored
     const now = saving ? null : await chrome.storage.local.get(Object.fromEntries(keys.map((k) => [k, null])));
@@ -2235,13 +2318,18 @@
     // This page's own changes come back here as well, and are on the screen already. The storage orders the names inside by itself.
     const steady = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
     const other = ['plans', 'sorted', 'needs', 'catalogue'].some((k) => k in now && steady(now[k]) !== steady(prefs[k]));
-    Object.assign(prefs, now);
+    const { role: chosen, ...others } = now;
+    Object.assign(prefs, others);
+    if (chosen !== undefined && chosen !== prefs.role) become({ role: chosen });
     paint();
     if (c.lang && prefs.lang !== words.lang()) { speak(); inLanguage(); if (host) soft(); } else if (other && host && sems) soft();
     if (c.cheese && sems) { soft(); cheese.auto(); }
   }
   chrome.storage.onChanged.addListener((c) => { changed(c).catch(() => {}); });
   document.addEventListener('keydown', handleKey, true);
+  // "Back" may bring this page from the memory of the browser as it was, after the student signed out. Read again, the page
+  // of the web version is without CrackPie, so there only after a sign-out.
+  window.addEventListener('pageshow', (e) => { if (e.persisted && (signedOut || !web)) location.reload(); });
 
   // Sign-in happens on Microsoft's site, so the portal's own password field is never
   // seen: arriving from another site counts as a new sign-in and re-arms auto-open.
@@ -2266,7 +2354,7 @@
       if (alive()) {
         check();
         // A registration window can be published while the page stays open.
-        if (isOpen() && sems && Date.now() - looked > 10 * 60e3) { looked = Date.now(); if (needsTests()) loadTests(); api.windows().then((w) => { periods = w; soft(); }, () => {}); }
+        if (isOpen() && sems && Date.now() - looked > 10 * 60e3) { looked = Date.now(); if (needsTests()) loadTests(); if (studies()) api.windows().then((w) => { periods = w; soft(); }, () => {}); }
       }
       else trouble('התוסף עודכן, והדף הזה עדיין מריץ את הגרסה הקודמת. צריך לרענן אותו.');
     }, 5000);

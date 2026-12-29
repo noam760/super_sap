@@ -131,6 +131,7 @@ globalThis.CrackPieCloud = ({ h, icon, prefs, store, clean, current: now, merge,
     const status = h('div', { 'aria-live': 'polite' }, h('p', { className: 'soft' }, 'מכין את הקוד...'));
     const box = sheet('חיבור נייד או טאבלט', status, h('div', { className: 'buttons' }, button('סגירה', close, 'pill')));
     try {
+      if (!known()) throw new Error('not known whose data is here'); // the code would open what the student before keeps
       if (on()) await sync();
       if (!on()) {
         const secret = base64(crypto.getRandomValues(new Uint8Array(16))), k = await keys(secret), mine = now();
@@ -229,7 +230,7 @@ globalThis.CrackPieCloud = ({ h, icon, prefs, store, clean, current: now, merge,
     const said = h('p', { role: 'status', className: 'soft' });
     const alone = () => { keep({}); close(); redraw(); };
     const all = async () => {
-      try { await ask('same_drop', { p_id: (await keys(prefs().same.key)).id }); } catch (e) { console.error('CrackPie', e); said.textContent = 'המחיקה נכשלה. בודקים את החיבור לאינטרנט ומנסים שוב.'; return; }
+      try { if (!known()) throw new Error('not known whose copy it is'); await ask('same_drop', { p_id: (await keys(prefs().same.key)).id }); } catch (e) { console.error('CrackPie', e); said.textContent = 'המחיקה נכשלה. בודקים את החיבור לאינטרנט ומנסים שוב.'; return; }
       alone();
     };
     sheet('ניתוק הסנכרון', h('p', {}, 'מערכת השעות וחלוקת הנק"ז שבמכשיר הזה נשארות בכל מקרה.'), said,

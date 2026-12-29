@@ -507,7 +507,7 @@ SAP לא פתח כרגע תקופה להגשת הבקשה הזאת.|SAP has no o
 התזה שלי|My thesis|أطروحتي|Моя диссертация|Mon mémoire
 תוכנית התזה והסטטוס שלה|The thesis plan and its status|خطة الأطروحة وحالتها|План диссертации и его статус|Le plan du mémoire et son statut
 גיליון השעות שלי|My timesheet|سجل ساعاتي|Мой табель|Ma feuille d’heures
-דיווח שעות, לסטודנטים שעובדים בטכניון|Reporting hours, for students who work at the Technion|تسجيل ساعات للطلاب العاملين في التخنيون|Учёт часов для студентов, работающих в Технионе|Déclaration d’heures, pour les étudiants employés au Technion
+דיווח שעות, למי שעובד בטכניון|Reporting hours, for whoever works at the Technion|تسجيل ساعات للعاملين في التخنيون|Учёт часов для работающих в Технионе|Déclaration d’heures, pour ceux qui travaillent au Technion
 אישור גיליונות שעות|Approve timesheets|اعتماد سجلات الساعات|Утверждение табелей|Approuver les feuilles d’heures
 למי שמאשר שעות של עובדים|For those who approve hours of employees|لمن يعتمد ساعات العاملين|Для тех, кто утверждает часы сотрудников|Pour ceux qui approuvent les heures des employés
 מסך של SAP|An SAP screen|شاشة من SAP|Экран SAP|Un écran SAP
@@ -1015,7 +1015,7 @@ SAP לא מציג לך כרגע תוכנית לימודים לבדיקת גמר 
 {0} שעות|{0} hours|{0} ساعات|{0} ч.|{0} heures
 לא דווחו שעות בחודש הזה.|No hours were reported in this month.|لم تُسجَّل ساعات في هذا الشهر.|В этом месяце часов нет.|Aucune heure déclarée ce mois-ci.
 אין לך גיליון שעות|You have no timesheet|ليس لديك كشف ساعات|У вас нет табеля|Vous n’avez pas de feuille d’heures
-גיליון שעות יש רק לסטודנטים שעובדים בטכניון ומדווחים ב-SAP.|Only students who work at the Technion and report in SAP have a timesheet.|كشف الساعات موجود فقط للطلاب الذين يعملون في التخنيون ويسجّلون في SAP.|Табель есть только у студентов, которые работают в Технионе и отчитываются в SAP.|Seuls les étudiants qui travaillent au Technion et déclarent dans SAP ont une feuille d’heures.
+גיליון שעות יש רק למי שעובד בטכניון ומדווח ב-SAP.|Only whoever works at the Technion and reports in SAP has a timesheet.|كشف الساعات موجود فقط لمن يعمل في التخنيون ويسجّل في SAP.|Табель есть только у тех, кто работает в Технионе и отчитывается в SAP.|Seules les personnes qui travaillent au Technion et déclarent leurs heures dans SAP ont une feuille d’heures.
 לא הצלחתי לקבל את גיליון השעות מ-SAP.|Could not get the timesheet from SAP.|تعذّر الحصول على كشف الساعات من SAP.|Не удалось получить табель из SAP.|Impossible d’obtenir la feuille d’heures depuis SAP.
 דיווח אחד ממתין|One entry is waiting|تسجيل واحد ينتظر|Ожидает одна запись|Une déclaration en attente
 {0} דיווחים ממתינים|{0} entries are waiting|تسجيلات تنتظر: {0}|Ожидают записей: {0}|{0} déclarations en attente
@@ -1296,8 +1296,7 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
 נתוני החניה הם מהמפות הציבוריות של הטכניון, ועודכנו שם ב-2023. השילוט בשטח קובע.|Parking data comes from the Technion’s public maps, last updated there in 2023. The signs on site decide.|بيانات المواقف من خرائط التخنيون العامة، وحُدّثت هناك في 2023. اللافتات في الموقع هي المعتمدة.|Данные о парковках взяты из открытых карт Техниона, обновлённых в 2023 году. Верны знаки на месте.|Les données de parking viennent des plans publics du Technion, mis à jour en 2023. La signalisation sur place fait foi.
 הציון בכל קורס, הממוצע והמצב האקדמי|The grade in every course, the average and the academic standing|العلامة في كل مساق والمعدل والوضع الأكاديمي|Оценки по курсам, средний балл и академический статус|La note de chaque cours, la moyenne et la situation académique
 ממוצע מצטבר|Cumulative average|المعدل التراكمي|Общий средний балл|Moyenne cumulée
-לפי קורס אחד עם ציון|From one graded course|حسب مساق واحد بعلامة|По одному курсу с оценкой|D’après un cours noté
-לפי {0} קורסים עם ציון, {1} נק"ז|From {0} graded courses, {1} credits|حسب {0} مساقات بعلامة، {1} نقاط|По {0} курсам с оценкой, {1} з. е.|D’après {0} cours notés, {1} crédits
+{0} נק"ז, מתוכם {1} עובר בינארי|{0} credits, {1} of them pass/fail|{0} نقاط، منها {1} ناجح دون علامة|{0} з. е., из них {1} с зачётом без оценки|{0} crédits, dont {1} validés sans note
 חישוב של CrackPie: ממוצע משוקלל בנק"ז. ציון נכשל נספר, "עבר" לא, ובקורס שחזרו עליו קובע הציון האחרון.|Worked out by CrackPie: an average weighted by credits. A failing grade counts, a "pass" does not, and in a repeated course the last grade decides.|حساب من CrackPie: معدل موزون حسب النقاط. علامة الرسوب تُحسب، و"نجح" لا تُحسب، وفي مساق أُعيد تقرر العلامة الأخيرة.|Расчёт CrackPie: среднее, взвешенное по з. е. Неудовлетворительная оценка учитывается, «зачёт» нет, а в повторном курсе решает последняя оценка.|Calcul de CrackPie : moyenne pondérée par les crédits. Un échec compte, un « validé » non, et pour un cours repris la dernière note l’emporte.
 ממוצע הסמסטר: {0}|Semester average: {0}|معدل الفصل: {0}|Средний балл семестра: {0}|Moyenne du semestre : {0}
 מצטבר עד סופו: {0}|Cumulative to its end: {0}|التراكمي حتى نهايته: {0}|Общий к его концу: {0}|Cumulée à sa fin : {0}
@@ -1406,6 +1405,77 @@ BookMe לא רשם את ההגעה:|BookMe did not record the arrival:|لم يس
 רובוטיקה (CRL)|Robotics (CRL)|روبوتيكا (CRL)|Робототехника (CRL)|Robotique (CRL)
 נתונים וידע (TD&K)|Data and knowledge (TD&K)|بيانات ومعرفة (TD&K)|Данные и знания (TD&K)|Données et connaissances (TD&K)
 ראייה ולמידה (VISTA)|Vision and learning (VISTA)|رؤية وتعلّم (VISTA)|Зрение и обучение (VISTA)|Vision et apprentissage (VISTA)
+סימולציה|Simulation|محاكاة|Симуляция|Simulation
+סיום הסימולציה|End the simulation|إنهاء المحاكاة|Завершить симуляцию|Terminer la simulation
+משנים ציונים ורואים מה קורה לממוצע. הציונים ב-SAP לא משתנים, ושום דבר לא נשמר ולא נשלח.|Change grades and see what happens to the average. The grades in SAP do not change, and nothing is saved or sent.|غيّروا العلامات وشاهدوا ما يحدث للمعدل. العلامات في SAP لا تتغير، ولا يُحفظ شيء ولا يُرسل.|Меняйте оценки и смотрите, что происходит со средним баллом. Оценки в SAP не меняются, ничего не сохраняется и не отправляется.|Modifiez des notes et voyez l’effet sur la moyenne. Les notes dans SAP ne changent pas, et rien n’est enregistré ni envoyé.
+ממוצע בסימולציה|Average in the simulation|المعدل في المحاكاة|Средний балл в симуляции|Moyenne dans la simulation
+עכשיו: {0}|Now: {0}|الآن: {0}|Сейчас: {0}|Actuellement : {0}
+עלייה של {0}|up by {0}|ارتفاع بـ {0}|рост на {0}|hausse de {0}
+ירידה של {0}|down by {0}|انخفاض بـ {0}|снижение на {0}|baisse de {0}
+ציון|Grade|العلامة|Оценка|Note
+בלי שינוי|no change|دون تغيير|без изменений|sans changement
+איפוס הציונים|Reset the grades|إعادة ضبط العلامات|Сбросить оценки|Réinitialiser les notes
+עובר בינארי|Pass/fail|ناجح دون علامة|Зачёт без оценки|Validé sans note
+עובר בינארי: {0}|Pass/fail: {0}|ناجح دون علامة: {0}|Зачёт без оценки: {0}|Validé sans note : {0}
+קורס שמסומן "עובר בינארי" לא נכנס לממוצע. לא נבדק כאן אם אפשר לקבל בו עובר בינארי.|A course marked “Pass/fail” does not enter the average. Whether it can be taken as pass/fail is not checked here.|المساق المحدد "ناجح دون علامة" لا يدخل في المعدل. لا يُفحص هنا ما إذا كان ذلك ممكنًا فيه.|Курс с отметкой «Зачёт без оценки» не входит в средний балл. Возможно ли это для курса, здесь не проверяется.|Un cours marqué « Validé sans note » n’entre pas dans la moyenne. La possibilité de le valider ainsi n’est pas vérifiée ici.
+ציון בסימולציה: {0}|Grade in the simulation: {0}|العلامة في المحاكاة: {0}|Оценка в симуляции: {0}|Note dans la simulation : {0}
+לאיזה ממוצע להגיע?|Which average to reach?|إلى أي معدل تريد الوصول؟|Какого среднего балла достичь?|Quelle moyenne atteindre ?
+הממוצע הרצוי|The average you want|المعدل المطلوب|Желаемый средний балл|Moyenne souhaitée
+הציון הגבוה ביותר בקורס שמשפרים|The highest grade in an improved course|أعلى علامة في مساق يتم تحسينه|Наивысшая оценка в улучшаемом курсе|Note maximale dans un cours amélioré
+אין עדיין ציון שנספר בממוצע. אפשר לכתוב ציון צפוי בקורס שבלימודים.|There is no grade in the average yet. You can write an expected grade in a course in progress.|لا توجد بعد علامة تُحسب في المعدل. يمكن كتابة علامة متوقعة في مساق قيد الدراسة.|Пока нет оценок, входящих в средний балл. Можно вписать ожидаемую оценку в изучаемый курс.|Aucune note ne compte encore dans la moyenne. Vous pouvez écrire une note attendue dans un cours en cours.
+הממוצע בסימולציה כבר מגיע לזה.|The average in the simulation already gets there.|المعدل في المحاكاة يبلغ ذلك بالفعل.|Средний балл в симуляции уже достигает этого.|La moyenne dans la simulation y arrive déjà.
+גם אם כל הציונים יעלו ל-{0}, הממוצע יהיה {1}.|Even if every grade rises to {0}, the average will be {1}.|حتى لو ارتفعت كل العلامات إلى {0}، سيكون المعدل {1}.|Даже если все оценки поднимутся до {0}, средний балл будет {1}.|Même si toutes les notes montent à {0}, la moyenne sera {1}.
+צריך לשפר לפחות {0} קורסים. זו דרך אחת:|At least {0} courses have to be improved. This is one way:|يجب تحسين {0} مساقات على الأقل. هذه إحدى الطرق:|Нужно улучшить как минимум {0} курс(а/ов). Вот один из способов:|Il faut améliorer au moins {0} cours. Voici une façon :
+מספיק לשפר קורס אחד. כל אחד מאלה מספיק לבדו:|Improving one course is enough. Each of these is enough by itself:|يكفي تحسين مساق واحد. كل واحد من هذه يكفي وحده:|Достаточно улучшить один курс. Любого из этих хватит:|Améliorer un seul cours suffit. Chacun de ceux-ci suffit à lui seul :
+מספיק לשפר קורס אחד:|Improving one course is enough:|يكفي تحسين مساق واحد:|Достаточно улучшить один курс:|Améliorer un seul cours suffit :
+הצבה בסימולציה|Put in the simulation|إدخال في المحاكاة|Подставить в симуляцию|Mettre dans la simulation
+הצבה בסימולציה: {0}|Put in the simulation: {0}|إدخال في المحاكاة: {0}|Подставить в симуляцию: {0}|Mettre dans la simulation : {0}
+בקורס שחוזרים עליו קובע הציון האחרון. לא נבדק כאן אם אפשר לחזור על הקורס.|In a repeated course the last grade decides. Whether the course can be repeated is not checked here.|في المساق المُعاد تُعتمد العلامة الأخيرة. لا يُفحص هنا ما إذا كان يمكن إعادة المساق.|В повторном курсе решает последняя оценка. Можно ли пройти курс ещё раз, здесь не проверяется.|Dans un cours refait, la dernière note compte. La possibilité de refaire le cours n’est pas vérifiée ici.
+קורסים מתקדמים|Graduate courses|مساقات متقدمة|Курсы магистратуры|Cours avancés
+מחקר|Research|بحث|Исследование|Recherche
+השלמות|Completion courses|مساقات استكمال|Дополнительные курсы|Compléments
+{0} (לפי שם הקורס)|{0} (by the course name)|{0} (حسب اسم المساق)|{0} (по названию курса)|{0} (selon le nom du cours)
+חזרה למספרים של הכללים|Back to the numbers of the rules|العودة إلى أرقام القواعد|Вернуть числа из правил|Revenir aux nombres du règlement
+מה שהושלם מגיע מ-SAP. הנדרש הוא המינימום לפי הכללים של הטכניון, והפקולטה יכולה לדרוש יותר. אם שלך אחר, מתקנים את המספרים.|What is completed comes from SAP. What is required is the minimum by the rules of the Technion, and the faculty may ask for more. If yours is different, correct the numbers.|ما أُنجز يأتي من SAP. المطلوب هو الحد الأدنى حسب قواعد التخنيون، ويمكن للكلية أن تطلب أكثر. إذا كان لديك مختلفًا، صحّحوا الأرقام.|Пройденное берётся из SAP. Требуемое — это минимум по правилам Техниона, факультет может требовать больше. Если у вас иначе, исправьте числа.|Ce qui est validé vient de SAP. Ce qui est requis est le minimum selon le règlement du Technion, et la faculté peut demander plus. Si le vôtre est différent, corrigez les nombres.
+המסלול|The track|المسار|Направление|Le parcours
+מגיסטר|Master’s|ماجستير|Магистратура|Master
+דוקטורט|PhD|دكتوراه|Докторантура|Doctorat
+עם מחקר, אחרי תואר ראשון של 4 שנים|With research, after a 4-year first degree|مع بحث، بعد لقب أول مدته 4 سنوات|С исследованием, после 4-летней первой степени|Avec recherche, après un premier diplôme de 4 ans
+עם מחקר, אחרי תואר ראשון של 3 שנים|With research, after a 3-year first degree|مع بحث، بعد لقب أول مدته 3 سنوات|С исследованием, после 3-летней первой степени|Avec recherche, après un premier diplôme de 3 ans
+עם עבודת גמר|With a final paper|مع عمل نهائي|С выпускной работой|Avec un mémoire de fin d’études
+ללא תזה, אחרי תואר ראשון של 4 שנים|Without a thesis, after a 4-year first degree|دون أطروحة، بعد لقب أول مدته 4 سنوات|Без диссертации, после 4-летней первой степени|Sans mémoire, après un premier diplôme de 4 ans
+ללא תזה, אחרי תואר ראשון של 3 שנים|Without a thesis, after a 3-year first degree|دون أطروحة، بعد لقب أول مدته 3 سنوات|Без диссертации, после 3-летней первой степени|Sans mémoire, après un premier diplôme de 3 ans
+מסלול רגיל|Regular track|مسار عادي|Обычное направление|Parcours ordinaire
+מסלול ישיר, במעבר ממגיסטר|Direct track, moving on from a master’s|مسار مباشر، بالانتقال من الماجستير|Прямое направление, переход из магистратуры|Parcours direct, en passant du master
+מסלול מיוחד, אחרי תואר ראשון של 4 שנים|Special track, after a 4-year first degree|مسار خاص، بعد لقب أول مدته 4 سنوات|Особое направление, после 4-летней первой степени|Parcours spécial, après un premier diplôme de 4 ans
+מסלול מיוחד, אחרי תואר ראשון של 3 שנים|Special track, after a 3-year first degree|مسار خاص، بعد لقب أول مدته 3 سنوات|Особое направление, после 3-летней первой степени|Parcours spécial, après un premier diplôme de 3 ans
+מה עוד נדרש|What else is required|ما المطلوب أيضًا|Что ещё требуется|Ce qui est encore requis
+ממוצע של 75 לפחות, וציון של 65 לפחות בכל קורס|An average of at least 75, and at least 65 in every course|معدل 75 على الأقل، وعلامة 65 على الأقل في كل مساق|Средний балл не ниже 75 и не ниже 65 по каждому курсу|Une moyenne d’au moins 75, et au moins 65 dans chaque cours
+הקורס "אתיקה של המחקר", לפני הגשת נושא המחקר|The course “Research ethics”, before submitting the research topic|مساق "أخلاقيات البحث"، قبل تقديم موضوع البحث|Курс «Этика исследований», до подачи темы исследования|Le cours « Éthique de la recherche », avant de déposer le sujet de recherche
+הרצאה סמינריונית, הגשת החיבור ובחינת גמר|A seminar lecture, submitting the thesis and a final examination|محاضرة سمينار، وتقديم الأطروحة، وامتحان نهائي|Доклад на семинаре, подача работы и выпускной экзамен|Un exposé de séminaire, le dépôt du mémoire et un examen final
+כתיבה מדעית באנגלית, בשלושת הסמסטרים הראשונים|Scientific writing in English, in the first three semesters|كتابة علمية بالإنجليزية، في الفصول الثلاثة الأولى|Научное письмо на английском, в первые три семестра|Rédaction scientifique en anglais, dans les trois premiers semestres
+קורס פרויקט או סמינריון בתוך תוכנית הלימודים|A project or seminar course within the study plan|مساق مشروع أو سمينار ضمن البرنامج الدراسي|Курс-проект или семинар в учебном плане|Un cours de projet ou un séminaire dans le plan d’études
+בחינת מועמדות, עד חודש אחרי הגשת התיאור התמציתי|A candidacy examination, within a month of submitting the research summary|امتحان ترشح، خلال شهر من تقديم الوصف الموجز|Кандидатский экзамен, в течение месяца после подачи краткого описания|Un examen de candidature, dans le mois qui suit le dépôt du résumé
+תיאור תמציתי של המחקר, בתוך 11 חודשים מתחילת הלימודים|A summary of the research, within 11 months of starting|وصف موجز للبحث، خلال 11 شهرًا من بدء الدراسة|Краткое описание исследования, в течение 11 месяцев с начала учёбы|Un résumé de la recherche, dans les 11 mois suivant le début des études
+תיאור תמציתי של המחקר, בתוך 5 חודשים מהמעבר|A summary of the research, within 5 months of moving on|وصف موجز للبحث، خلال 5 أشهر من الانتقال|Краткое описание исследования, в течение 5 месяцев после перехода|Un résumé de la recherche, dans les 5 mois suivant le passage
+לפחות 15 נק"ז לפני בחינת המועמדות|At least 15 credits before the candidacy examination|15 نقطة على الأقل قبل امتحان الترشح|Не менее 15 з. е. до кандидатского экзамена|Au moins 15 crédits avant l’examen de candidature
+לפחות 18 נק"ז לפני בחינת המועמדות|At least 18 credits before the candidacy examination|18 نقطة على الأقل قبل امتحان الترشح|Не менее 18 з. е. до кандидатского экзамена|Au moins 18 crédits avant l’examen de candidature
+CrackPie לא יודע מה מהרשימה הזו כבר הושלם.|CrackPie does not know what in this list is already done.|لا يعرف CrackPie ما الذي أُنجز من هذه القائمة.|CrackPie не знает, что из этого списка уже выполнено.|CrackPie ne sait pas ce qui est déjà fait dans cette liste.
+הדרישות באתר של בית הספר לתארים מתקדמים|The requirements on the graduate school’s site|المتطلبات في موقع كلية الدراسات العليا|Требования на сайте школы магистратуры и докторантуры|Les exigences sur le site de l’école doctorale
+SAP לא מסווג קורסים של תואר מתקדם, ולכן הסיווג כאן הוא לפי שם הקורס. אם קורס נחשב לך אחרת, בוחרים כאן ולוחצים "שמור".|SAP does not classify courses of an advanced degree, so here it is by the name of the course. If a course counts differently for you, choose here and press “Save”.|لا يصنّف SAP مساقات اللقب المتقدم، لذلك التصنيف هنا حسب اسم المساق. إذا كان المساق يُحسب لك بشكل مختلف، اختاروا هنا واضغطوا "حفظ".|SAP не классифицирует курсы магистратуры и докторантуры, поэтому здесь это сделано по названию курса. Если курс засчитан вам иначе, выберите здесь и нажмите «Сохранить».|SAP ne classe pas les cours d’un diplôme avancé, donc le classement ici suit le nom du cours. Si un cours compte autrement pour vous, choisissez ici et appuyez sur « Enregistrer ».
+הציון הנמוך ביותר שנספר|The lowest grade that counts|أدنى علامة محسوبة|Самая низкая учитываемая оценка|La note la plus basse qui compte
+זה חישוב של CrackPie ולא הודעה של הטכניון, וההחלטה היא של בית הספר לתארים מתקדמים ושל הפקולטה. לא נבדקים כאן קורסי השלמה, אנגלית, לוחות זמנים והתקדמות המחקר.|This is a calculation of CrackPie and not a notice from the Technion, and the decision is of the graduate school and the faculty. Completion courses, English, deadlines and the progress of the research are not checked here.|هذا حساب من CrackPie وليس إشعارًا من التخنيون، والقرار لكلية الدراسات العليا وللكلية. لا تُفحص هنا مساقات الاستكمال والإنجليزية والمواعيد وتقدم البحث.|Это расчёт CrackPie, а не уведомление Техниона; решение принимают школа магистратуры и докторантуры и факультет. Дополнительные курсы, английский, сроки и ход исследования здесь не проверяются.|C’est un calcul de CrackPie et non un avis du Technion ; la décision revient à l’école doctorale et à la faculté. Les compléments, l’anglais, les délais et l’avancement de la recherche ne sont pas vérifiés ici.
+סטודנט לתואר מתקדם|Graduate student|طالب لقب متقدم|Студент магистратуры или докторантуры|Étudiant en master ou doctorat
+תואר מתקדם מזוהה לפי שם התוכנית או התואר ב-SAP. אם הזיהוי לא נכון, בוחרים כאן.|An advanced degree is recognised by the name of the programme or the degree in SAP. If this is wrong, choose here.|يُعرف اللقب المتقدم حسب اسم البرنامج أو اللقب في SAP. إذا كان التعرف خاطئًا، اختاروا هنا.|Магистратура и докторантура определяются по названию программы или степени в SAP. Если это неверно, выберите здесь.|Un diplôme avancé est reconnu par le nom du programme ou du diplôme dans SAP. Si c’est faux, choisissez ici.
+סוג המשתמש|Type of user|نوع المستخدم|Тип пользователя|Type d’utilisateur
+זיהוי אוטומטי: {0}|Automatic: {0}|تلقائي: {0}|Автоматически: {0}|Automatique : {0}
+סטודנט|Student|طالب|Студент|Étudiant
+צוות|Staff|طاقم|Сотрудник|Personnel
+סטודנט וגם צוות|Student and staff|طالب وطاقم أيضًا|Студент и сотрудник|Étudiant et personnel
+מי שיש לו ב-SAP משרה בטכניון ואין לו תוכנית לימודים מזוהה כצוות. לצוות מוצגים המסכים ש-SAP נותן לו, בלי רישום, ציונים ונק"ז.|Whoever has a job at the Technion in SAP and no programme of study is recognised as staff. Staff see the screens SAP gives them, without registration, grades and credits.|من لديه في SAP وظيفة في التخنيون وليس لديه برنامج دراسي يُعرَّف كطاقم. تُعرض للطاقم الشاشات التي يتيحها له SAP، دون التسجيل والعلامات والنقاط.|Тот, у кого в SAP есть должность в Технионе и нет учебной программы, считается сотрудником. Сотрудникам показаны экраны, которые даёт им SAP, без записи, оценок и зачётных единиц.|Toute personne qui a dans SAP un poste au Technion et pas de programme d’études est reconnue comme personnel. Le personnel voit les écrans que SAP lui donne, sans inscription, notes ni crédits.
+מוצגים כאן המסכים של צוות הטכניון.|These are the screens for the staff of the Technion.|تُعرض هنا شاشات طاقم التخنيون.|Здесь показаны экраны для сотрудников Техниона.|Voici les écrans du personnel du Technion.
+אני סטודנט|I am a student|أنا طالب|Я студент|Je suis étudiant
+חיפוש: קורס או מסך|Search: a course or a screen|بحث: مساق أو شاشة|Поиск: курс или экран|Recherche : un cours ou un écran
 `;
   const HEBREW = /[א-ת]/, order = ['he', 'en', 'ar', 'ru', 'fr'];
   const sap = (x) => globalThis.CrackPieTongue?.say(x);

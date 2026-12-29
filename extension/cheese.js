@@ -4,7 +4,7 @@
 //  prefs.cheeseDone  what was already handled: never sent again by itself, so a course that
 //                    the student unpinned stays unpinned
 //  prefs.cheeseAuto  the student's choice
-globalThis.CrackPieCheese = ({ h, act, store, prefs, pins, setPins, semesters, say, redraw, choose }) => {
+globalThis.CrackPieCheese = ({ h, act, store, prefs, sure, pins, setPins, semesters, say, redraw, choose }) => {
   const api = CrackPieApi;
   const count = (n) => (n === 1 ? 'קורס אחד' : `${n} קורסים`);
   const listed = (s) => prefs().cheese[s.id]?.ids || [];
@@ -60,10 +60,11 @@ globalThis.CrackPieCheese = ({ h, act, store, prefs, pins, setPins, semesters, s
     });
   }
 
-  // New courses, once the student chose that they are pinned by themselves.
+  // New courses, once the student chose that they are pinned by themselves. Not before it is sure whose choice and courses
+  // these are: on a shared computer they may be of the student before, and would be pinned in the SAP of this one.
   let running = false, again = false;
   async function auto() {
-    if (!prefs().cheeseAuto) return;
+    if (!prefs().cheeseAuto || !sure()) return;
     if (running) { again = true; return; }
     running = true;
     try {

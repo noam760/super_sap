@@ -1,9 +1,9 @@
 // Five short steps for whoever opens CrackPie for the first time, and never again in this browser.
 // Each step points at the thing itself on the screen. The rest waits behind until the end, or until it is skipped.
-globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go }) => {
+globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go, studies }) => {
   const HERE = 'crackpie:tour'; // the step of this tab: a page that SAP replaces in the middle goes on from it
   let box = null, at = 0, timer = 0;
-  const STEPS = [
+  const ALL = [
     ['', 'ברוכים הבאים ל-CrackPie', () => ['כל מה שיש ל-SAP להציע לסטודנט, במקום אחד. באיזו שפה נוח לך?',
       h('div', { className: 'buttons', role: 'group', 'aria-label': 'שפה' }, ...Object.entries(words.LANGS).map(([id, [name]]) => h('button', { className: 'pill soft-fill', lang: id, 'aria-pressed': String(words.lang() === id), onclick: () => { setLanguage(id); draw(); } }, name)))]],
     ['nav', 'כל המסכים כאן', () => [small.matches ? 'הסרגל נגלל לצדדים, ובסופו "הגדרות". שם גם משנים מה מופיע בו.' : 'מה שלא מופיע בסרגל נמצא תחת "עוד". הסדר נתון לבחירתך, בכפתור "להתאמה אישית" למעלה.']],
@@ -11,13 +11,15 @@ globalThis.CrackPieTour = ({ h, move, small, words, setLanguage, places, go }) =
     ['meters', 'כמה נשאר לתואר', () => [small.matches ? 'הנק"ז שהושלם מול מה שנדרש, לפי סיווג, תמיד במרחק לחיצה בסרגל.' : 'הנק"ז שהושלם מול מה שנדרש, לפי סיווג. לחיצה פותחת את הפירוט.']],
     ['', 'שום דבר לא נשלח בלי אישור', () => ['לפני רישום, ביטול או בקשה מופיע סיכום, והם נשלחים ל-SAP רק אחרי אישור. בחירת קבוצה במערכת היא תכנון בלבד.']],
   ];
+  let STEPS = ALL;
   const button = (name, press, look = '') => h('button', { className: `pill ${look}`, onclick: press }, name);
   function draw() {
+    STEPS = ALL.filter(([where]) => where !== 'meters' || studies()); at = Math.min(at, STEPS.length - 1); // the staff has no degree to complete
     const [, title, body] = STEPS[at], last = at === STEPS.length - 1, [first, ...more] = body();
     sessionStorage.setItem(HERE, String(at));
-    const next = last ? button('לקורסים שלי', () => { end(); go('home'); }, 'primary') : button('הבא', () => step(1), 'primary');
+    const next = last ? (studies() ? button('לקורסים שלי', () => { end(); go('home'); }, 'primary') : button('סיום', end, 'primary')) : button('הבא', () => step(1), 'primary');
     box.card.replaceChildren(h('div', { 'aria-live': 'polite' }, h('small', {}, `שלב ${at + 1} מתוך ${STEPS.length}`), h('h2', {}, title), h('p', {}, first)), ...more,
-      h('div', { className: 'steps' }, next, at ? button('הקודם', () => step(-1)) : '', button(last ? 'סיום' : 'דילוג', end, 'later')));
+      h('div', { className: 'steps' }, next, at ? button('הקודם', () => step(-1)) : '', last && !studies() ? '' : button(last ? 'סיום' : 'דילוג', end, 'later')));
     const el = places()[STEPS[at][0]];
     if (STEPS[at][0] === 'meters') el?.scrollIntoView({ block: 'nearest', inline: 'center' }); else rewind(); // a tab at the far end of the bar
     place();

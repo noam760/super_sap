@@ -1,7 +1,7 @@
 // The search on the home screen: one field that leads straight to a screen, a course, an exam, a request, a grade
 // or a charge. It looks only in what CrackPie already read or reads from SAP by itself, and nothing that is typed is
 // sent anywhere. Exposes globalThis.CrackPieFind.
-globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, sources, today }) => {
+globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, sources, today, studies }) => {
   const LOOK = 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21';
   // Other words that students use for the same screen.
   const ALSO = {
@@ -33,7 +33,7 @@ globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
   function gather() {
     if (data) return;
     const mine = data = {};
-    for (const [key, load] of Object.entries(sources)) Promise.resolve().then(load).then((x) => { mine[key] = x; if (mine === data) draw(); }, () => { mine[key] ??= []; if (mine === data) draw(); });
+    for (const [key, load] of Object.entries(sources())) Promise.resolve().then(load).then((x) => { mine[key] = x; if (mine === data) draw(); }, () => { mine[key] ??= []; if (mine === data) draw(); });
   }
 
   const date = (d) => d.toLocaleDateString(CrackPieWords.locale(), { day: 'numeric', month: 'long' });
@@ -66,7 +66,7 @@ globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
     const words = plain(typed).split(' ').filter(Boolean), root = box.getRootNode(), held = rows().indexOf(root.activeElement);
     today()?.classList.toggle('seeking', !!words.length);
     if (!words.length) { box.replaceChildren(); status.textContent = ''; return; }
-    const all = groups(words), n = all.reduce((sum, g) => sum + g.list.length, 0), waiting = Object.keys(sources).some((k) => !data?.[k]);
+    const all = groups(words), n = all.reduce((sum, g) => sum + g.list.length, 0), waiting = Object.keys(sources()).some((k) => !data?.[k]);
     if (!n && waiting) { if (!status.querySelector('.waiting')) status.replaceChildren(h('span', { className: 'soft' }, 'מחפש...')); } else status.textContent = n ? '' : 'לא נמצאו תוצאות. אפשר לנסות מילה אחרת, או מספר קורס.';
     box.replaceChildren(...all.map((g) => h('section', {}, h('h3', { className: 'section' }, g.name), ...g.list.slice(0, shown).map(row),
       g.list.length > shown ? h('button', { className: 'pill soft-fill', onclick: () => { shown += 30; draw(); } }, `עוד ${g.list.length - shown}`) : '')));
@@ -83,7 +83,7 @@ globalThis.CrackPieFind = ({ h, icon, ltr, num, phone, screens, open, actions, s
   function clear() { typed = input.value = ''; shown = 6; data = null; draw(); }
   // Kept between drawings of the screen, so what was typed stays.
   function field() {
-    input.placeholder = phone() ? 'חיפוש' : 'חיפוש: קורס, מבחן, בקשה, ציון או מסך';
+    input.placeholder = phone() ? 'חיפוש' : studies() ? 'חיפוש: קורס, מבחן, בקשה, ציון או מסך' : 'חיפוש: קורס או מסך';
     if (typed) queueMicrotask(draw);
     return whole;
   }

@@ -250,7 +250,7 @@
     const rows = await get(`CourseResultSet?${query({})}`, USER, LIVE);
     return rows.filter((r) => Number(r.CourseID)).map((r) => {
       const year = String(Number(r.AcadYearID) || ''), session = String(Number(r.SessionID) || ''), mark = (r.Results || '').trim();
-      return { id: r.CourseID, name: title(r.CourseName), points: points(r.AttemptedCredits) || points(r.Credits), code: r.StatusCode, status: bare(r.Status),
+      return { id: r.CourseID, name: title(r.CourseName), points: points(r.AttemptedCredits) || points(r.Credits), earned: points(r.Credits), code: r.StatusCode, status: bare(r.Status),
         mark: { P: 'עבר', F: 'נכשל' }[mark] || mark, kind: r.ProgramType || '', sem: `${year}-${session}`, semester: semesterName(year, session) || '' };
     });
   }
@@ -427,7 +427,7 @@
     const [rows, programmes] = await Promise.all([get(`CourseResultSet?${query({})}`, USER, LIVE), get(`ProgramOfStudySet?${query({})}`, USER, LIVE)]);
     const mine = rows.filter((r) => programmes.some((p) => p.ProgramOfStudyID === r.ProgramOfStudyID));
     const taken = (code, field) => mine.filter((r) => Number(r.CourseID) && r.StatusCode === code)
-      .map((r) => ({ id: r.CourseID, name: title(r.CourseName), points: points(r[field]) })).filter((c) => c.points);
+      .map((r) => ({ id: r.CourseID, name: title(r.CourseName), points: points(r[field]), advanced: !!levels[programmes.findIndex((p) => p.ProgramOfStudyID === r.ProgramOfStudyID)] })).filter((c) => c.points);
     // The code of the programme, as the Technion's catalogue prints it. With more than one
     // programme the credits are counted together, so no single requirement fits.
     const { list: all, current } = await semesters();
@@ -436,9 +436,10 @@
       const path = `ScObjectSet(Otjid='SC${p.ProgramOfStudyID}',Peryr='${s.year}',Perid='${s.session}')?${query({})}`;
       return one(path, CATALOG).then((d) => { twin(path, CATALOG, d); return d; }, () => null);
     }));
-    const own = programmes.length === 1 ? known[0] : null;
+    const own = programmes.length === 1 ? known[0] : null, levels = known.map((x) => globalThis.CrackPieApi.advancedLevel(x?.Name, x?.ZzQualifications));
     return { done: taken('02', 'Credits'), now: taken('01', 'AttemptedCredits'), tracks: [...new Set(known.map((x) => (x?.Name || '').trim()).filter(Boolean))], programme: own ? { code: own.Short, name: own.Name, degree: own.ZzQualifications } : null,
-      faculties: [...new Set(known.map((x) => globalThis.CrackPieApi.facultyOf(x?.Short)).filter(Boolean))] };
+      level: levels.length && levels.every(Boolean) ? levels.includes('doctor') ? 'doctor' : 'master' : '', // with a first degree beside it, the first degree is shown
+      faculties: [...new Set(known.flatMap((x) => globalThis.CrackPieApi.facultiesOf({ code: x?.Short, name: x?.Name, degree: x?.ZzQualifications })))] };
   }
 
   // ---- screens that the student may add (campus.js) ----
@@ -544,6 +545,21 @@
     }));
     return all.flat();
   }
+  const employments = async () => (await get(`ConcurrentEmploymentSet?${query({ $filter: "ApplicationId eq 'MYTIMESHEET'" })}`, STAFF, LIVE)).map((r) => r.EmployeeId).filter((x) => Number(x)).sort();
+
+  // Whether whoever signed in studies here or is of the staff: { role: 'student' | 'staff', employee }.
+  // Staff is only someone for whom SAP has a job and no programme of study. Many students work here too, and they stay
+  // students. When SAP does not answer nothing is decided, and when it knows neither, the screens stay those of a student.
+  async function role() {
+    let refused = false;
+    const none = (e) => { if (e.status === 403 || e.status === 404) { refused = true; return []; } throw e; }; // SAP's answer to whom this is not meant for
+    const studies = async () => (await get(`ProgramOfStudySet?${query({})}`, USER, LIVE).catch(none)).length > 0, student = { role: 'student', employee: '' };
+    if (await studies()) return student;
+    const early = refused, [jobs, offered] = await Promise.all([employments().catch(none), tiles().catch(() => [])]);
+    if (early && await studies()) return student; // right after a sign-in SAP refuses everyone, so it is asked again once it has answered something else
+    return { role: jobs.length || offered.some((t) => /#TimeEntry-/.test(t.url)) ? 'staff' : 'student', employee: jobs[0] || '' };
+  }
+
   const approvals = async () => (await get(`ApprovalListSet?${query({})}`, 'sap/HCMFAB_APR_TIMESHEET_SRV/', LIVE)).map((r) => ({ name: title(r.EmployeeName), job: title(r.EmployeePosition), entries: Number(r.NoOfEntries) || 0 }));
 
   // Requests to change what counts for the degree: 'add' courses, or 'substitute' one for another.
@@ -595,7 +611,7 @@
       await Promise.all(Array.from({ length: 6 }, async () => {
         for (let n = queue.shift(); n; n = queue.shift()) {
           for (const c of await children(n.id)) {
-            const name = c.Stext.replace(/\s+/g, ' ').trim();
+            const name = (c.Stext || '').replace(/\s+/g, ' ').trim();
             if (c.Otype === 'SM') {
               if (n.path.length) ((out[c.Objid] ||= {})[n.version] ||= []).push(n.path.join(' / '));
             } else next.push({ id: c.Otjid, open: c.HasChildren, version: n.version, path: [...n.path, name] });
@@ -635,6 +651,6 @@
     return found.filter((t) => t.name && t.url);
   }
 
-  globalThis.CrackPieApi = { DAYS, english, LAUNCHPAD, tiles, semesters, courses, groups, exams, examTimes, myExams, rooms, classrooms, roomExams, grades, languages, registered, places, pinned, windows, requests, request, credits, details, prerequisites, results, missing, fees, personal, studentNumber, identity, latinName, validId, audit, graduation, thesis, timesheet, approvals, degreeRequests, degreeProgrammes, degreeCourses, studentName, plan, kind, kinds,
-    internal: { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, wake, forget, list, date } };
+  globalThis.CrackPieApi = { DAYS, english, LAUNCHPAD, tiles, role, semesters, courses, groups, exams, examTimes, myExams, rooms, classrooms, roomExams, grades, languages, registered, places, pinned, windows, requests, request, credits, details, prerequisites, results, missing, fees, personal, studentNumber, identity, latinName, validId, audit, graduation, thesis, timesheet, approvals, degreeRequests, degreeProgrammes, degreeCourses, studentName, plan, kind, kinds,
+    internal: { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, wake, forget, list, moment } };
 })();

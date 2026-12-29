@@ -7,7 +7,7 @@
 // requestTypes, openForm, options, submitForm, upload, uploadMissing, sendMissing,
 // decide, guests, carTypes, invite, fileDegree.
 (() => {
-  const { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, forget, list, date } = CrackPieApi.internal;
+  const { ODATA, BOOKING, USER, REQUESTS, DEGREE, HEADERS, query, get, one, forget, list, moment } = CrackPieApi.internal;
   const FORMS = 'sap/GFD_CONFIG_SRV/';
   const GUESTS = 'sap/ZPM_CAR_VISITORS_SRV/';
 
@@ -218,8 +218,8 @@
     const time = (t) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?/.exec(t || ''); return m ? `${(m[1] || '0').padStart(2, '0')}:${(m[2] || '0').padStart(2, '0')}` : ''; };
     return {
       blocked: (host[0]?.Message || '').trim(), kind: host[0]?.EmpType || '', hours: host[0]?.EmpType === 'S' && /UG|DM/.test(host[0]?.PopType) && host[0]?.HostOrgCode !== '00000027',
-      list: rows.map((r) => ({ number: r.NotifNumber, name: r.VisitorName || r.VisitName, phone: r.VisitorPhone, mail: r.VisitorMail, car: r.CarNumber, type: r.CarType, color: r.CarColor,
-        note: r.Note, place: r.Location, at: date(r.ArrivalDate), time: time(r.ArrivalTime), status: r.Status || '', parking: r.ParkingCode || '', medical: r.Qmart === 'YM' })).sort((a, b) => b.at - a.at),
+      list: rows.map((r) => ({ number: r.NotifNumber, name: r.VisitorName || r.VisitName || '', phone: r.VisitorPhone, mail: r.VisitorMail, car: r.CarNumber, type: r.CarType, color: r.CarColor,
+        note: r.Note, place: r.Location, at: moment(r.ArrivalDate) || new Date(0), time: time(r.ArrivalTime), status: r.Status || '', parking: r.ParkingCode || '', medical: r.Qmart === 'YM' })).sort((a, b) => b.at - a.at),
     };
   }
   const carTypes = async () => (await get(`CarTypeListEntitySet?${query({ $filter: "Spras eq 'B'" })}`, GUESTS)).map((r) => r.TypeName);
@@ -246,7 +246,7 @@
     const [y, m, d] = g.day.split('-').map(Number);
     const [hour, minute] = g.time.split(':');
     const body = { CarNumber: g.car, VisitorName: g.name, CarType: g.type, CarColor: g.color, VisitorPhone: g.phone, VisitorMail: g.mail, Note: g.note, Location: g.place,
-      SendMail: g.sendMail, SendAppointment: g.sendAppointment, ArrivalDate: `/Date(${new Date(y, m - 1, d, 18).getTime()})/`, ArrivalTime: `PT${hour}H${minute}M00S`, ParkingCode: g.number && g.medical ? g.parking : '' };
+      SendMail: g.sendMail, SendAppointment: g.sendAppointment, ArrivalDate: `/Date(${Date.UTC(y, m - 1, d, 16)})/`, ArrivalTime: `PT${hour}H${minute}M00S`, ParkingCode: g.number && g.medical ? g.parking : '' };
     const { d: answer } = await (g.number
       ? send('POST', GUESTS, 'CarUpdateVisitorEntitySet?sap-client=700', { body: { ...body, NotifNumber: g.number } })
       : send('POST', GUESTS, 'CarAddNewVisitorEntitySet?sap-client=700', { body: { ...body, SelectionType: 'T', DaysRange: 1 } }));

@@ -19,19 +19,52 @@ globalThis.CrackPiePlaces = ({ h, head, tools }) => {
     ...data.points.map(([name, en, , x, y], i) => ({ id: `p${i}`, name, en, x, y, shelters: [], also: '' })),
     ...data.gates.map(([name, en, cars, x, y], i) => ({ id: `g${i}`, name, en, x, y, shelters: [], also: 'שער כניסה gate', gate: true, cars })),
   ];
-  const plain = (s) => ` ${(s || '').toLowerCase().replace(/["'׳״]/g, '').replace(/[.,\-–()/]/g, ' ').replace(/([וי])\1/g, '$1').replace(/פיזיק/g, 'פיסיק').replace(/\s+/g, ' ').trim()} `; // ספרייה and ספריה are the same
-  const index = PLACES.map((p) => ({ p, name: plain(`${p.name} ${p.en}`), more: plain(`${p.also} ${p.n || ''}`) }));
+  // Marks inside a word fall away (צ'רצ'יל is צרציל) and any other is a space. ספרייה and ספריה are the same.
+  const plain = (s) => (s || '').toLowerCase().replace(/["'`׳״‘’“”]|\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/([וי])\1/g, '$1').replace(/פיזיק/g, 'פיסיק').trim();
+  // A word by its sound: without the silent letters after the first one, and with one letter for those that sound the same. סנט and סנאט are the same.
+  const FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ', 'ט': 'ת', 'ק': 'כ', 'ז': 'ס' };
+  const same = (w) => w.replace(/[ךםןףץטקז]/g, (c) => FINAL[c]), sound = (w) => same(w[0] + w.slice(1).replace(/[אהוי]/g, ''));
+  const bare = (w) => (w.length > 3 && /^[הבלמוכש]/.test(w) ? w.slice(1) : ''); // "למדעי", "הסנט"
+  // How many letters were missed, added, changed or swapped between two words.
+  function apart(a, b) {
+    let before = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+      }
+      before = row; row = next;
+    }
+    return row[b.length];
+  }
+  const index = PLACES.map((p) => {
+    const whole = [p.name, p.en, p.also, p.n || ''].join(' '), joined = plain(whole.replace(/[-–]/g, '')); // ביו-רפואית is also one word
+    const all = [...new Set(`${plain(whole)} ${joined}`.split(' '))].filter(Boolean), words = [...new Set([...all, ...all.map(bare)])].filter((w) => w.length > 2 && !/\d/.test(w));
+    return { p, name: ` ${plain(`${p.name} ${p.en}`)} `, more: ` ${plain(`${p.also} ${p.n || ''}`)} ${joined} `, sounds: words.map(sound), words: words.map(same) };
+  });
+  const dorm = (p) => Number(/^מעו(ן|נות)( |$)/.test(p.name)); // the same word is in the names of many of them, so of equals they come last
+  const literal = ({ name, more }, w) => (name.includes(` ${w}`) ? 4 : more.includes(` ${w}`) ? 3 : w.length > 2 && name.includes(w) ? 2 : w.length > 2 && more.includes(w) ? 1 : 0);
+  const alike = ({ sounds }, w) => { const s = sound(w); return s.length > 2 && sounds.includes(s) ? 0.8 : s.length > 3 && sounds.some((x) => x.startsWith(s)) ? 0.6 : 0; };
+  function mistyped({ words }, w) {
+    if (w.length < 4 || /\d/.test(w)) return 0;
+    const typed = same(w), most = w.length > 6 ? 2 : 1; // the last word may still be in the middle, so from five letters the beginning is enough
+    const least = Math.min(...words.map((x) => (x.length < 3 ? 9 : Math.min(apart(typed, x), ...(w.length > 4 && x.length > w.length ? [apart(typed, x.slice(0, w.length))] : [])))));
+    return least > most ? 0 : 0.5 - least / 10;
+  }
   function search(typed) {
     const room = /^\s*(?:בניין\s*)?(\d{3,4})(?:\s*[-/]\s*[\wא-ת]+|\s+\d+)?\s*$/.exec(typed); // 840, or a room as SAP writes it: 840-0119
     if (room) return PLACES.filter((p) => p.n === Number(room[1]));
-    const parts = plain(typed).trim().split(' ').filter((w) => w && !/^(בנין|הפקולטה|פקולטה|פקולטת)$/.test(w));
+    const all = plain(typed).split(' ').filter(Boolean), own = all.filter((w) => !/^(בנין|הפקולטה|פקולטה|פקולטת)$/.test(w));
+    const parts = own.length ? own : all; // "בניין" says nothing beside a name, but alone it is what is looked for
     if (!parts.length) return [];
-    return index.map(({ p, name, more }) => {
-      const at = (w) => (name.includes(` ${w}`) ? 4 : more.includes(` ${w}`) ? 3 : w.length > 2 && name.includes(w) ? 2 : w.length > 2 && more.includes(w) ? 1 : 0);
-      let sum = 0;
-      for (const w of parts) { const n = at(w) || (w.length > 3 && /^[הבלמוכש]/.test(w) && at(w.slice(1)) ? 1 : 0); if (!n) return null; sum += n; } // "למדעי המחשב"
-      return { p, sum: sum + (name.startsWith(` ${parts[0]}`) ? 1 : 0) };
-    }).filter(Boolean).sort((a, b) => b.sum - a.sum).map((x) => x.p);
+    const by = (...ways) => index.map((x) => {
+      let sum = x.name.startsWith(` ${parts[0]}`) ? 1 : 0;
+      for (const w of parts) { const n = ways.reduce((found, way) => found || way(x, w) || (bare(w) && !(way === mistyped && /^[מוכש]/.test(w)) && way(x, bare(w)) ? Math.min(1, way(x, bare(w))) : 0), 0); if (!n) return null; sum += n; }
+      return { p: x.p, sum };
+    }).filter(Boolean).sort((a, b) => b.sum - a.sum || dorm(a.p) - dorm(b.p)).map((x) => x.p);
+    const found = by(literal, alike);
+    return found.length ? found : by(literal, alike, mistyped); // mistakes are forgiven only when nothing else was found
   }
 
   // ---- Google ----

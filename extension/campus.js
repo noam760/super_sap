@@ -90,7 +90,7 @@ globalThis.CrackPieCampus = ({ h, ltr, icon, num, head, act, peek, go, render, t
       live(() => api.timesheet(shown.getFullYear(), shown.getMonth()).then((x) => { known.set(key, x); return x; }), (all) => (all.length ? all.map((job) => h('section', {}, section(job.name), job.entries.length ? h('div', { className: 'window' }, h('div', {}, h('small', {}, 'סך הכול החודש'), h('b', { className: 'big' }, `${num(job.total)} שעות`))) : soft('לא דווחו שעות בחודש הזה.'),
         job.entries.length ? h('ul', { className: 'asks' }, ...job.entries.map((e) => h('li', {}, h('span', { className: 'name' }, day(e.at, { weekday: 'long', month: 'numeric', year: undefined }), h('small', {}, e.from ? ltr(`${e.from}-${e.to}`) : '', e.from && e.text ? ', ' : '', e.text ? h('bdi', {}, e.text) : '', e.reason ? h('bdi', {}, ` (${e.reason})`) : '')),
           e.status ? h('span', { className: e.status === 'נדחה' ? 'state owed' : 'state' }, e.status) : '', h('b', {}, `${num(e.hours)} שעות`)))) : ''))
-        : [empty('אין לך גיליון שעות', 'גיליון שעות יש רק לסטודנטים שעובדים בטכניון ומדווחים ב-SAP.')]), 'לא הצלחתי לקבל את גיליון השעות מ-SAP.', known.get(key), 'hours')];
+        : [empty('אין לך גיליון שעות', 'גיליון שעות יש רק למי שעובד בטכניון ומדווח ב-SAP.')]), 'לא הצלחתי לקבל את גיליון השעות מ-SAP.', known.get(key), 'hours')];
   }
   function approvals() {
     head('אישור גיליונות שעות', false);

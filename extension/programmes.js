@@ -84,6 +84,60 @@
   const FACULTIES = { '001': 'הנדסה אזרחית וסביבתית', '003': 'הנדסת מכונות', '004': 'הנדסת חשמל ומחשבים', '005': 'הנדסה כימית', '006': 'הנדסת ביוטכנולוגיה ומזון', '008': 'הנדסת אווירונוטיקה וחלל', '009': 'מדעי הנתונים וההחלטות',
     '010': 'מתמטיקה', '011': 'פיזיקה', '012': 'כימיה', '013': 'ביולוגיה', '020': 'ארכיטקטורה ובינוי ערים', '021': 'חינוך למדע וטכנולוגיה', '023': 'מדעי המחשב', '027': 'רפואה', '031': 'מדע והנדסה של חומרים', '033': 'הנדסה ביו-רפואית' };
   CrackPieApi.facultyOf = (code) => FACULTIES[/^(\d{3})\d{3}-/.exec(code || '')?.[1]] || '';
+  // A combined programme has electives of two faculties: SAP writes both in the name of the programme or of the degree, such as
+  // "מדעי המחשב ופיזיקה" or "מתמטיקה-פיזיקה". "מתמטיקה עם מדעי המחשב" is one subject, and so is a word like ביוכימית.
+  const SUBJECTS = { '004': 'חשמל', '008': 'או?וירונ?א?וטיקה', '010': 'מתמטיקה', '011': 'פי[זס]יקה', '012': 'כימיה', '013': 'ביולוגיה', '023': 'מדעי המחשב', '031': 'חומרים', '033': 'ביו-?רפואית' };
+  // Data engineering with mathematics: the same programme, by the faculty the student belongs to
+  const TWINS = { '009217-1-000': '010', '010187-1-000': '009' };
+  CrackPieApi.facultiesOf = ({ code = '', name = '', degree = '' } = {}) => {
+    const own = /^(\d{3})\d{3}-/.exec(code || '')?.[1], found = own ? [own] : [];
+    if (!FACULTIES[own]) return [];
+    if (TWINS[code]) found.push(TWINS[code]);
+    // Joined by "ו" or by a dash, before it or after it. Teaching mathematics is of the faculty of education alone.
+    else if (own !== '021') for (const text of [name, degree]) for (const [number, word] of Object.entries(SUBJECTS)) {
+      if (new RegExp(`(^|[\\s-])ו-?(בוגר |מוסמך )?ב?(מדעי ה|הנדסת |הנדסה )?${word}(?![א-ת])|[א-ת]\\s*[-–]\\s*${word}(?![א-ת])|(^|\\s)ב?(הנדסת |הנדסה )?${word}(\\s*[-–]\\s*(${Object.values(SUBJECTS).join('|')})|\\s+ו-?ב?(${Object.values(SUBJECTS).join('|')})(?![א-ת]))`).test(text || '') && !found.includes(number)) found.push(number);
+    }
+    return found.slice(0, 2).map((x) => FACULTIES[x]);
+  };
+
+  // ---- advanced degrees ----
+  // 'master', 'doctor' or '' for a first degree, by the words of SAP. A doctor of medicine is a first degree here.
+  CrackPieApi.advancedLevel = (...texts) => {
+    const text = texts.filter(Boolean).join(' ');
+    return /דוקטור(?!\s+ל?ב?רפואה)|\bPh\.?\s?D\b|\bdoctor of (philosophy|science)/i.test(text) ? 'doctor' : /מגיסטר|\bmaster\b|\bM\.?\s?Sc\b/i.test(text) ? 'master' : '';
+  };
+  const ADVANCED = ['קורסים מתקדמים', 'מחקר', 'אנגלית', 'השלמות'];
+  // Where a course counts, by its name. SAP does not say it, and the student may choose otherwise.
+  CrackPieApi.advancedKind = (name = '') => (/אנגלית/.test(name) ? 'אנגלית' : /^(תזה|עבודת (גמר|מחקר|תזה)|חיבור על מחקר)/.test(name) ? 'מחקר' : 'קורסים מתקדמים');
+  // The rules of the graduate school (graduate.technion.ac.il, December 2026) are a least amount, and a faculty may ask for more.
+  // faculty: the courses it asks for, where its own catalogue states them plainly.
+  const GRADUATE = 'https://graduate.technion.ac.il/', MASTER = `${GRADUATE}%D7%93%D7%A8%D7%99%D7%A9%D7%95%D7%AA-%D7%94%D7%9C%D7%99%D7%9E%D7%95%D7%93-%D7%9C%D7%9E%D7%92%D7%99%D7%A1%D7%98%D7%A8/`, DOCTOR = `${GRADUATE}%D7%93%D7%A8%D7%99%D7%A9%D7%95%D7%AA-%D7%94%D7%9C%D7%99%D7%9E%D7%95%D7%93-%D7%93%D7%A8/`;
+  const MARKS = 'ממוצע של 75 לפחות, וציון של 65 לפחות בכל קורס', ETHICS = 'הקורס "אתיקה של המחקר", לפני הגשת נושא המחקר', EXAM = 'הרצאה סמינריונית, הגשת החיבור ובחינת גמר';
+  const WRITING = 'כתיבה מדעית באנגלית, בשלושת הסמסטרים הראשונים', PROJECT = 'קורס פרויקט או סמינריון בתוך תוכנית הלימודים', CANDIDATE = 'בחינת מועמדות, עד חודש אחרי הגשת התיאור התמציתי';
+  const ROUTES = {
+    master: {
+      research4: { name: 'עם מחקר, אחרי תואר ראשון של 4 שנים', courses: 16, research: 20, english: 2, faculty: { '004': 19, '023': 18 }, steps: [MARKS, ETHICS, EXAM] },
+      research3: { name: 'עם מחקר, אחרי תואר ראשון של 3 שנים', courses: 30, research: 20, english: 2, steps: [MARKS, ETHICS, EXAM] },
+      final: { name: 'עם עבודת גמר', research: 12, english: 2, faculty: { '023': 26 }, steps: [MARKS, EXAM] },
+      courses4: { name: 'ללא תזה, אחרי תואר ראשון של 4 שנים', courses: 40, english: 2, steps: [MARKS, PROJECT] },
+      courses3: { name: 'ללא תזה, אחרי תואר ראשון של 3 שנים', courses: 40, english: 2, more: 20, steps: [MARKS, PROJECT] },
+    },
+    doctor: {
+      doctor: { name: 'מסלול רגיל', courses: 5, faculty: { '011': 8, '023': 14 }, steps: [MARKS, ETHICS, WRITING, 'תיאור תמציתי של המחקר, בתוך 11 חודשים מתחילת הלימודים', CANDIDATE] },
+      direct: { name: 'מסלול ישיר, במעבר ממגיסטר', courses: 5, faculty: { '023': 8 }, steps: [MARKS, ETHICS, WRITING, 'תיאור תמציתי של המחקר, בתוך 5 חודשים מהמעבר', CANDIDATE] },
+      special4: { name: 'מסלול מיוחד, אחרי תואר ראשון של 4 שנים', courses: 25, steps: [MARKS, ETHICS, WRITING, 'לפחות 15 נק"ז לפני בחינת המועמדות'] },
+      special3: { name: 'מסלול מיוחד, אחרי תואר ראשון של 3 שנים', courses: 36, steps: [MARKS, ETHICS, WRITING, 'לפחות 18 נק"ז לפני בחינת המועמדות'] },
+    },
+  };
+  // Every route of both degrees may be chosen, because SAP does not say which one it is. route: what the student chose.
+  CrackPieApi.advanced = (level, faculty, route) => {
+    const all = { ...ROUTES.master, ...ROUTES.doctor }, id = Object.hasOwn(all, route || '') ? route : level === 'doctor' ? 'doctor' : 'research4', x = all[id], number = Object.keys(FACULTIES).find((n) => FACULTIES[n] === faculty);
+    const own = x.faculty?.[number], courses = own ?? x.courses ?? 0, parts = [courses, x.research || 0, x.english || 0, x.more || 0];
+    return { id, own: own !== undefined, sections: ADVANCED, steps: x.steps, source: id in ROUTES.doctor ? DOCTOR : MASTER,
+      routes: [['מגיסטר', ROUTES.master], ['דוקטורט', ROUTES.doctor]].map(([name, list]) => [name, Object.entries(list).map(([key, r]) => [key, r.name])]),
+      needs: { ...Object.fromEntries(ADVANCED.map((name, i) => [name, parts[i]])), total: courses ? parts.reduce((n, p) => n + p, 0) : 0 } };
+  };
+
   // The site of each faculty, from the Technion's own list (www.technion.ac.il/en/all-faculties, December 2026), and
   // after a space where its Hebrew first page is, on the sites that open in English.
   const SITES = { '001': 'cee', '003': 'meeng', '004': 'ece ?lang=he', '005': 'chemeng', '006': 'biotech', '008': 'aerospace he/', '009': 'dds he/', '010': 'math', '011': 'phys he/', '012': 'chemistry', '013': 'biology',

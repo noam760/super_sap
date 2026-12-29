@@ -129,6 +129,15 @@ globalThis.CrackPieBadges = ({ make, group, face, play: enter, run, ink, about, 
       const HEART = 'M24 36.500C10 27 3.500 20 6.500 11.500C10 3.500 20 4 24 12C28 4 38 3.500 41.500 11.500C44.500 20 38 27 24 36.500Z';
       return [move(about(group(wax(HEART, 'f-red', 500), ink(HEART, 50, 800)), 24, 20), [1, 1.14, 0.98, 1.12, 1].map((x) => ({ transform: `scale(${x})` })), 1500, 1100), face(ink('M10 19.500H17L20.500 12.500L25.500 26.500L29 17.500L30.500 19.500H38', 900, 600))];
     },
+    // ---- between two faculties, and for advanced degrees ----
+    plus() { return [pop(group(ink('M24 9V31', 500, 250, 'ink heavy s-bake'), ink('M13 20H35', 700, 250, 'ink heavy s-bake')), 24, 20, 400)]; },
+    lens() { // research
+      const GLASS = round(20, 16, 11.5), all = group(wax(GLASS, 'f-blue', 500), ink(GLASS, 50, 600), ink('M28.500 24.500L41 36.500', 600, 300, 'ink heavy s-bake'), face(ink('M13.500 14C14.500 11 17 9.500 19.500 9.500', 950, 250)));
+      return [move(all, [{ transform: 'none' }, { transform: 'translate(5px,-2px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'none' }], 1300, 1200)];
+    },
+    letters() { // English
+      return [pop(ink('M5 32L13.500 8L22 32M8.500 24H18.500', 100, 600, 'ink bold s-blue2'), 13, 32, 50), pop(ink('M28 8V32M28 20C31 15.500 42 16 42 24.500C42 33 31 34 28 28.500', 700, 600, 'ink bold s-red2'), 35, 32, 650)];
+    },
     building() { // a faculty with no drawing of its own
       return [wax('M5 14.500L24 4L43 14.500Z', 'f-honey', 500), ink('M5 14.500L24 4L43 14.500Z', 50, 600), ink('M11 18V31M19.700 18V31M28.300 18V31M37 18V31', 600, 600, 'ink bold'), ink('M5 35.500H43', 1200, 300, 'ink bold')];
     },

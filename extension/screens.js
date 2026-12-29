@@ -16,8 +16,12 @@ globalThis.CrackPieScreens = ({ h, ltr, head, act, peek, go, render, turn, arriv
   function live(load, draw, failed, known, key) {
     const box = h('div', { 'aria-live': 'polite' }, ...(known ? draw(known) : [soft('מביא מ-SAP...')]));
     const mine = turn(), same = (x) => known && JSON.stringify(x) === JSON.stringify(known); // drawing it again would only close what was opened meanwhile
-    load().then((x) => { if (mine !== turn()) return; if (!same(x)) box.replaceChildren(...draw(x)); if (!known) arrive(box, mine); if (key) stamp(key, true); },
-      (e) => { if (key && mine === turn()) stamp(key, false); if (mine === turn() && !known) box.replaceChildren(problem(e.sap ? e.message : failed, render)); });
+    const fail = (e) => { if (key && mine === turn()) stamp(key, false); if (mine === turn() && !known) box.replaceChildren(problem(e.sap ? e.message : failed, render)); };
+    load().then((x) => {
+      if (mine !== turn()) return;
+      try { if (!same(x)) box.replaceChildren(...draw(x)); } catch (e) { fail(e); throw e; } // an answer that cannot be shown: said, instead of waiting without end
+      if (!known) arrive(box, mine); if (key) stamp(key, true);
+    }, fail);
     return box;
   }
 
